@@ -3,10 +3,10 @@
 
 #include<string>
 #include<vector>
-#include"User.h"
-#include"models\account.h"
-#include"Feesettings.h"
-#include"storage\storage.h"
+#include"models/user.h"
+#include"models/account.h"
+#include"models/Feesettings.h"
+#include"storage/storage.h"
 
 class AdminService{
 private:

@@ -1,8 +1,8 @@
 CXX      = g++
-CXXFLAGS = -std=c++17 -Wall
+CXXFLAGS = -std=c++17 -Wall -Iinclude
 
 TARGET = bank_system
-SRCS   = main.cpp $(wildcard src/*.cpp)
+SRCS   = main.cpp $(shell find src -name '*.cpp')
 OBJS   = $(SRCS:.cpp=.o)
 
 all: $(TARGET)

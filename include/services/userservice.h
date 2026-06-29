@@ -3,11 +3,11 @@
 
 #include<string>
 #include<vector>
-#include"User.h"
+#include"user.h"
 
 #include"models/account.h"
 #include"models/Transaction.h"
-#include"Feesettings.h"
+#include"models/Feesettings.h"
 #include"storage/storage.h"
 #include"utils/Hash.h"
 #include"utils/Idgenerator.h"
