@@ -9,4 +9,5 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
-push.py
+push.pycpp.user
+*.exe
