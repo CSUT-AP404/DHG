@@ -26,8 +26,6 @@ public:
     void deleteUser(const std::string& national_code);
     std::string openAccount(const std::string& owner_national_code, int branch_id,  double initial_balance, const std::string& account_password);
     void setTransferFee(double amount);
-    void setDepositFee(double amount);
-    void setWithdrawFee(double amount);
     void setBalanceInquiryFee(double amount);
     FeeSettings showFees();
 };

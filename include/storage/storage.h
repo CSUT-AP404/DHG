@@ -2,9 +2,9 @@
 #define STORAGE_H
 
 #include <vector>
-#include "../models/account.h"
-#include "../models/branch.h"
-#include "../models/Transaction.h"
+#include "models/account.h"
+#include "models/branch.h"
+#include "models/Transaction.h"
 
 class Storage{
 public:
