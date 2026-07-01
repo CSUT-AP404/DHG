@@ -27,32 +27,28 @@ void AdminCLI::printHelp() const {
     std::cout<<"set_balance_inquiry_fee <amount>\n";
     std::cout<<"show_fees\n";
     std::cout<<"help\n";
-    std::cout<<"exit\n";
+    std::cout <<"exit\n";
 }
 
 void AdminCLI::handleCommand(const std::vector<std::string>& args) {
     std::string command = args[0];
 
-    if (command=="help"){
-        if(args.size() != 1){
+    if (command == "help") {
+        if (args.size() != 1) {
             std::cout << "Error: Invalid command.\n";
-        } 
-        else{
+        } else {
             printHelp();
         }
     }
-    else if(command == "set_transfer_fee"){
+    else if (command == "set_transfer_fee") {
         handleSetTransferFee(args);
     }
-
     else if (command == "set_balance_inquiry_fee") {
         handleSetBalanceInquiryFee(args);
     }
-
     else if (command == "show_fees") {
         handleShowFees(args);
     }
-    
     else {
         std::cout << "Error: Invalid command.\n";
     }
