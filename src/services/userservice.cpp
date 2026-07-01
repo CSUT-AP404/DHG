@@ -96,8 +96,8 @@ void UserService::logout(){
 void UserService::openAccount(const string& account_password){
     if (current_user == nullptr){ cout << "Error: No user logged in." << endl; return; }
 
-    next_account_seq++;
-    int branch_id = 1; 
+    int branch_id = 1;
+    next_account_seq = IdGenerator::generate_AccountSeq(next_account_seq); 
     string accNum;
     do {
         accNum = IdGenerator::generate_AccountNumber(branch_id, next_account_seq);
