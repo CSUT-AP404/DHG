@@ -1,0 +1,253 @@
+#include "services/userservice.h"
+#include <iostream>
+#include <sstream>
+#include <iomanip>
+#include <ctime>
+
+using namespace std;
+
+static string get_current_time(){
+    time_t now = time(0);
+    tm* ltm = localtime(&now);
+    char buffer[20];
+    strftime(buffer, 20, "%Y-%m-%d %H:%M:%S", ltm);
+    return string(buffer);
+}
+
+static string formatAccountNumber(const string& num){
+    if (num.size() != 16) return num; 
+    return num.substr(0,4)+"-"+num.substr(4,4)+"-"+num.substr(8,4)+"-"+num.substr(12,4);
+}
+
+UserService::UserService(vector<User>& users,
+                          vector<Account>& accounts, vector<Transaction>& transactions,
+                          int& next_account_seq, int& next_transaction_id)
+    : users(users), accounts(accounts), transactions(transactions),
+      next_account_seq(next_account_seq), next_transaction_id(next_transaction_id)
+{
+    fee_settings = Storage::loadFeeSettings(); // read-only, never written by user.cpp
+}
+
+void UserService::saveAll(){
+    Storage::saveUsers(users);
+    Storage::saveAccounts(accounts);
+    Storage::saveTransactions(transactions);
+}
+
+User* UserService::findUser(const string& national_code){
+    for (auto& u : users)
+        if (u.national_code == national_code) return &u;
+    return nullptr;
+}
+
+Account* UserService::findAccount(const string& account_number){
+    for (auto& a : accounts)
+        if (a.number == account_number) return &a;
+    return nullptr;
+}
+
+bool UserService::isValidNationalCode(const string& code){
+    if (code.size() < 8 || code.size() > 10) return false;
+    string padded = code;
+    while (padded.size() < 10) padded = "0" + padded;
+
+    int sum = 0;
+    for (int i = 0; i < 9; ++i){
+        int digit = padded[i] - '0';
+        sum += digit * (10 - i);
+    }
+    int remainder = sum % 11;
+    int control = padded[9] - '0';
+    if (remainder < 2) return control == remainder;
+    return control == (11 - remainder);
+}
+
+// ---------------- session ----------------
+
+void UserService::signup(const string& national_code, const string& password){
+    if (current_user != nullptr){ cout << "Error: User already logged in." << endl; return; }
+    if (!isValidNationalCode(national_code)){ cout << "Error: Invalid national code." << endl; return; }
+    if (findUser(national_code) != nullptr){ cout << "Error: User already exists." << endl; return; }
+
+    User u(national_code, Hash::generate_Password(password), false);
+    users.push_back(u);
+    cout << "User created." << endl;
+    saveAll();
+}
+
+void UserService::login(const string& national_code, const string& password){
+    if (current_user != nullptr){ cout << "Error: User already logged in." << endl; return; }
+    User* u = findUser(national_code);
+    if (u == nullptr){ cout << "Error: User not found." << endl; return; }
+    if (!Hash::isPasswordCorrect(password, u->password_hash)){ cout << "Error: Wrong user password." << endl; return; }
+
+    current_user = u;
+    cout << "Logged in." << endl;
+}
+
+void UserService::logout(){
+    if (current_user == nullptr){ cout << "Error: No user logged in." << endl; return; }
+    current_user = nullptr;
+    cout << "Logged out." << endl;
+}
+
+// ---------------- accounts ----------------
+
+void UserService::openAccount(const string& account_password){
+    if (current_user == nullptr){ cout << "Error: No user logged in." << endl; return; }
+
+    next_account_seq++;
+    int branch_id = 1; 
+    string accNum;
+    do {
+        accNum = IdGenerator::generate_AccountNumber(branch_id, next_account_seq);
+    } while (findAccount(accNum) != nullptr);
+
+ Account acc(accNum, current_user->national_code,branch_id, Hash::generate_Password(account_password));
+    
+    accounts.push_back(acc);
+
+    cout << "Account created. Number: " << formatAccountNumber(accNum) << endl;
+    saveAll();
+}
+
+void UserService::myAccounts(){
+    if (current_user == nullptr){ cout << "Error: No user logged in." << endl; return; }
+    for (auto& a : accounts){
+        if (a.owner_national_code == current_user->national_code){
+            cout << formatAccountNumber(a.number) << " | Balance: "
+                 << fixed << setprecision(2) << a.balance << endl;
+        }
+    }
+}
+
+void UserService::deleteMyAccount(const string& account_number, const string& account_password){
+    if (current_user == nullptr){ cout << "Error: No user logged in." << endl; return; }
+    Account* acc = findAccount(account_number);
+    if (acc == nullptr){ cout << "Error: Account not found." << endl; return; }
+    if (acc->owner_national_code != current_user->national_code){
+        cout << "Error: Account does not belong to user." << endl; return;
+    }
+    if (!Hash::isPasswordCorrect(account_password, acc->password_hash)){
+        cout << "Error: Wrong account password." << endl; return;
+    }
+    if (acc->balance > 0){ cout << "Error: Account balance is positive." << endl; return; }
+
+    vector<Account> remaining;
+    for (auto& a : accounts) if (a.number != account_number) remaining.push_back(a);
+    accounts = remaining;
+
+    cout << "Account deleted." << endl;
+    saveAll();
+}
+
+// ---------------- money ----------------
+
+void UserService::depositTo(const string& account_number, double amount){
+    if (amount <= 0){ cout << "Error: Amount must be positive." << endl; return; }
+    Account* acc = findAccount(account_number);
+    if (acc == nullptr){ cout << "Error: Account not found." << endl; return; }
+
+    acc->balance += amount;
+    next_transaction_id++;
+    Transaction t(next_transaction_id, "DEPOSIT", "", account_number, amount, get_current_time(), acc->balance);
+    transactions.push_back(t);
+
+    cout << "Transaction ID: " << next_transaction_id << endl;
+    cout << "New balance: " << fixed << setprecision(2) << acc->balance << endl;
+    saveAll();
+}
+
+void UserService::withdrawFrom(const string& account_number, double amount, const string& account_password){
+    if (current_user == nullptr){ cout << "Error: No user logged in." << endl; return; }
+    if (amount <= 0){ cout << "Error: Amount must be positive." << endl; return; }
+    Account* acc = findAccount(account_number);
+    if (acc == nullptr){ cout << "Error: Account not found." << endl; return; }
+    if (acc->owner_national_code != current_user->national_code){
+        cout << "Error: Account does not belong to user." << endl; return;
+    }
+    if (!Hash::isPasswordCorrect(account_password, acc->password_hash)){
+        cout << "Error: Wrong account password." << endl; return;
+    }
+    if (amount > acc->balance){ cout << "Error: Insufficient funds." << endl; return; }
+
+    acc->balance -= amount;
+    next_transaction_id++;
+    Transaction t(next_transaction_id, "WITHDRAWAL", account_number, "", amount, get_current_time(), acc->balance);
+    transactions.push_back(t);
+
+    cout << "Transaction ID: " << next_transaction_id << endl;
+    cout << "New balance: " << fixed << setprecision(2) << acc->balance << endl;
+    saveAll();
+}
+
+void UserService::sendMoney(const string& from, const string& to, double amount, const string& account_password){
+    if (current_user == nullptr){ cout << "Error: No user logged in." << endl; return; }
+    if (amount <= 0){ cout << "Error: Amount must be positive." << endl; return; }
+
+    Account* fromAcc = findAccount(from);
+    if (fromAcc == nullptr){ cout << "Error: Source account not found." << endl; return; }
+    if (fromAcc->owner_national_code != current_user->national_code){
+        cout << "Error: Account does not belong to user." << endl; return;
+    }
+    if (!Hash::isPasswordCorrect(account_password, fromAcc->password_hash)){
+        cout << "Error: Wrong account password." << endl; return;
+    }
+    Account* toAcc = findAccount(to);
+    if (toAcc == nullptr){ cout << "Error: Destination account not found." << endl; return; }
+
+    double fee = fee_settings.transfer_fee;
+    if (amount + fee > fromAcc->balance){ cout << "Error: Insufficient funds." << endl; return; }
+
+    fromAcc->balance -= (amount + fee);
+    toAcc->balance += amount;
+
+    next_transaction_id++;
+    Transaction t(next_transaction_id, "TRANSFER", from, to, amount, get_current_time(), fromAcc->balance);
+    transactions.push_back(t);
+
+    cout << "Transaction ID: " << next_transaction_id << endl;
+    cout << "Transfer fee: " << fixed << setprecision(2) << fee << endl;
+    cout << "New balance: " << fixed << setprecision(2) << fromAcc->balance << endl;
+    saveAll();
+}
+
+void UserService::balanceInquiry(const string& account_number){
+    if (current_user == nullptr){ cout << "Error: No user logged in." << endl; return; }
+    Account* acc = findAccount(account_number);
+    if (acc == nullptr){ cout << "Error: Account not found." << endl; return; }
+    if (acc->owner_national_code != current_user->national_code){
+        cout << "Error: Account does not belong to user." << endl; return;
+    }
+
+    double fee = fee_settings.balance_inquiry_fee;
+    if (fee > acc->balance){ cout << "Error: Insufficient funds." << endl; return; }
+
+    acc->balance -= fee;
+    cout << "Balance inquiry fee: " << fixed << setprecision(2) << fee << endl;
+    cout << "Balance: " << fixed << setprecision(2) << acc->balance << endl;
+    saveAll();
+}
+
+// ---------------- user deletion ----------------
+
+void UserService::deleteMyUser(const string& user_password){
+    if (current_user == nullptr){ cout << "Error: No user logged in." << endl; return; }
+    if (!Hash::isPasswordCorrect(user_password, current_user->password_hash)){
+        cout << "Error: Wrong user password." << endl; return;
+    }
+    for (auto& a : accounts){
+        if (a.owner_national_code == current_user->national_code){
+            cout << "Error: User has accounts." << endl; return;
+        }
+    }
+
+    string code = current_user->national_code;
+    vector<User> remaining;
+    for (auto& u : users) if (u.national_code != code) remaining.push_back(u);
+    users = remaining;
+    current_user = nullptr;
+
+    cout << "User deleted." << endl;
+    saveAll();
+}
