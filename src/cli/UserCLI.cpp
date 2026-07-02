@@ -27,10 +27,10 @@ void UserCLI::run() {
 
 void UserCLI::printHelp() const {
     std::cout << "Available cpp.user commands:\n";
-    std::cout << "register <national_code> <password>\n";
+    std::cout << "signup <national_code> <password>\n";
     std::cout << "login <national_code> <password>\n";
     std::cout << "logout\n";
-    std::cout << "create_account <account_password>\n";
+    std::cout << "open_account <account_password>\n";
     std::cout << "my_accounts\n";
     std::cout << "delete_my_account <account_number>\n";
     std::cout << "deposit_to <account> <amount>\n";
@@ -48,7 +48,7 @@ void UserCLI::handleCommand(const std::vector<std::string>& args) {
     if (command == "help") {
         printHelp();
     }
-    else if (command == "register") {
+    else if (command == "signup") {
         handleRegister(args);
     }
     else if (command == "login") {
@@ -57,7 +57,7 @@ void UserCLI::handleCommand(const std::vector<std::string>& args) {
     else if (command == "logout") {
         handleLogout(args);
     }
-    else if (command == "create_account") {
+    else if (command == "open_account") {
         handleCreateAccount(args);
     }
     else if (command == "my_accounts") {
