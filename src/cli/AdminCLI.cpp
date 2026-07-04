@@ -1,44 +1,35 @@
 #include "cli/AdminCLI.h"
 #include "cli/CLIHelpers.h"
 #include <iostream>
+#include <iomanip>
 
-void AdminCLI::run(){
+void AdminCLI::run() {
     std::string input;
-    std::cout << "cpp.admin started. Type help to see commands.\n";
 
-    while(true){
-        std::cout<<"cpp.admin> ";
-        std::getline(std::cin, input);
-        if(input=="exit"){
+    while (std::getline(std::cin, input)) {
+        if (input == "exit")
             break;
-        }
+
         std::vector<std::string> args = CLIHelpers::splitCommand(input);
 
-        if(args.size()==0){
+        if (args.empty())
             continue;
-        }
+
         handleCommand(args);
     }
 }
 
 void AdminCLI::printHelp() const {
-    std::cout<<"Available admin commands:\n";
-    std::cout<<"set_transfer_fee <amount>\n";
-    std::cout<<"set_balance_inquiry_fee <amount>\n";
-    std::cout<<"show_fees\n";
-    std::cout<<"help\n";
-    std::cout <<"exit\n";
+    std::cout << "set_transfer_fee <amount>\n";
+    std::cout << "set_balance_inquiry_fee <amount>\n";
+    std::cout << "show_fees\n";
 }
 
 void AdminCLI::handleCommand(const std::vector<std::string>& args) {
-    std::string command = args[0];
+    const std::string& command = args[0];
 
     if (command == "help") {
-        if (args.size() != 1) {
-            std::cout << "Error: Invalid command.\n";
-        } else {
-            printHelp();
-        }
+        printHelp();
     }
     else if (command == "set_transfer_fee") {
         handleSetTransferFee(args);
@@ -50,47 +41,72 @@ void AdminCLI::handleCommand(const std::vector<std::string>& args) {
         handleShowFees(args);
     }
     else {
-        std::cout << "Error: Invalid command.\n";
+        std::cout << "Error: Invalid command." << std::endl;
     }
 }
 
-void AdminCLI::handleSetTransferFee(const std::vector<std::string>& args) {
+void AdminCLI::handleSetTransferFee(
+    const std::vector<std::string>& args
+) {
     if (args.size() != 2) {
-        std::cout << "Error: Invalid command.\n";
+        std::cout << "Error: Invalid command." << std::endl;
         return;
     }
 
     double amount;
 
     if (!CLIHelpers::parseDouble(args[1], amount)) {
-        std::cout << "Error: Invalid fee amount.\n";
+        std::cout << "Error: Invalid fee amount." << std::endl;
         return;
     }
 
-    std::cout << "TODO: set transfer fee to " << amount << "\n";
+    adminService.setTransferFee(amount);
+
+    std::cout << std::fixed << std::setprecision(2);
+    std::cout << "Transfer fee set to "
+              << amount
+              << std::endl;
 }
 
-void AdminCLI::handleSetBalanceInquiryFee(const std::vector<std::string>& args) {
+void AdminCLI::handleSetBalanceInquiryFee(
+    const std::vector<std::string>& args
+) {
     if (args.size() != 2) {
-        std::cout << "Error: Invalid command.\n";
+        std::cout << "Error: Invalid command." << std::endl;
         return;
     }
 
     double amount;
 
     if (!CLIHelpers::parseDouble(args[1], amount)) {
-        std::cout << "Error: Invalid fee amount.\n";
+        std::cout << "Error: Invalid fee amount." << std::endl;
         return;
     }
 
-    std::cout << "TODO: set balance inquiry fee to " << amount << "\n";
+    adminService.setBalanceInquiryFee(amount);
+
+    std::cout << std::fixed << std::setprecision(2);
+    std::cout << "Balance inquiry fee set to "
+              << amount
+              << std::endl;
 }
 
-void AdminCLI::handleShowFees(const std::vector<std::string>& args) {
+void AdminCLI::handleShowFees(
+    const std::vector<std::string>& args
+) {
     if (args.size() != 1) {
-        std::cout << "Error: Invalid command.\n";
+        std::cout << "Error: Invalid command." << std::endl;
         return;
     }
 
-    std::cout << "TODO: show fees\n";
+    FeeSettings fees = adminService.showFees();
+
+    std::cout << std::fixed << std::setprecision(2);
+    std::cout << "Transfer fee: "
+              << fees.transfer_fee
+              << std::endl;
+
+    std::cout << "Balance inquiry fee: "
+              << fees.balance_inquiry_fee
+              << std::endl;
 }
