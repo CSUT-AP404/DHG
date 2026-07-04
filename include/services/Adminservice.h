@@ -1,8 +1,8 @@
 #ifndef ADMINSERVICE_H
 #define ADMINSERVICE_H
 
-#include "models/Feesettings.h"
-#include "storage/storage.h"
+#include "../models/Feesettings.h"
+#include "../storage/storage.h"
 
 
 class AdminService{
