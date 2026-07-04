@@ -19,7 +19,7 @@ bool CLIHelpers::parseDouble(const std::string& text, double& value){
             return false;
         }
 
-        return value>0;
+        return value>=0;
     } 
     catch(...){
         return false;
