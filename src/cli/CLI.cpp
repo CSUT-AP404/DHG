@@ -165,28 +165,29 @@ void CLI::handle_command(string line){
         cout << "Error: Invalid fee amount." << endl;
         return;
     }
+    cout << fixed << setprecision(2);
     admin.setTransferFee(amount);
-    cout << "Transfer fee updated." << endl;}
+    cout << "Transfer fee set to " << amount << endl;}
 
     else if(command=="set_balance_inquiry_fee"){
     double amount;
     ss >> amount;
-
     if(ss.fail() || amount < 0){
         cout << "Error: Invalid fee amount." << endl;
         return;
     }
-
+    cout << fixed << setprecision(2);
     admin.setBalanceInquiryFee(amount);
-    cout << "Balance inquiry fee updated." << endl;}
-
+    cout << "Balance inquiry fee set to " << amount << endl;}
+    
     else if(command=="show_fees"){
     FeeSettings fees = admin.showFees();
 
     cout << fixed << setprecision(2);
     cout << "Transfer fee: " << fees.transfer_fee << endl;
     cout << "Balance inquiry fee: " << fees.balance_inquiry_fee << endl;}
+  
     else{
-        cout<<"Error: Unknown command."<<endl;
+       cout<<"Error: Invalid command."<<endl;
     }
 }
