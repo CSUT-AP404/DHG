@@ -15,7 +15,7 @@ static string get_current_time(){
 }
 
 static string formatAccountNumber(const string& num){
-    if (num.size() != 16) return num; 
+    if (num.size() != 16) return num;
     return num.substr(0,4)+"-"+num.substr(4,4)+"-"+num.substr(8,4)+"-"+num.substr(12,4);
 }
 
@@ -25,7 +25,7 @@ UserService::UserService(vector<User>& users,
     : users(users), accounts(accounts), transactions(transactions),
       next_account_seq(next_account_seq), next_transaction_id(next_transaction_id)
 {
-    fee_settings = Storage::loadFeeSettings(); // read-only, never written by user.cpp
+    fee_settings = Storage::loadFeeSettings(); 
 }
 
 void UserService::saveAll(){
@@ -48,6 +48,7 @@ Account* UserService::findAccount(const string& account_number){
 
 bool UserService::isValidNationalCode(const string& code){
     if (code.size() < 8 || code.size() > 10) return false;
+    for (char c : code) if (c < '0' || c > '9') return false;
     string padded = code;
     while (padded.size() < 10) padded = "0" + padded;
 
@@ -97,14 +98,14 @@ void UserService::openAccount(const string& account_password){
     if (current_user == nullptr){ cout << "Error: No user logged in." << endl; return; }
 
     int branch_id = 1;
-    next_account_seq = IdGenerator::generate_AccountSeq(next_account_seq); 
+    next_account_seq = IdGenerator::generate_AccountSeq(next_account_seq);
     string accNum;
     do {
         accNum = IdGenerator::generate_AccountNumber(branch_id, next_account_seq);
     } while (findAccount(accNum) != nullptr);
 
  Account acc(accNum, current_user->national_code,branch_id, Hash::generate_Password(account_password));
-    
+
     accounts.push_back(acc);
 
     cout << "Account created. Number: " << formatAccountNumber(accNum) << endl;
@@ -196,6 +197,7 @@ void UserService::sendMoney(const string& from, const string& to, double amount,
     Account* toAcc = findAccount(to);
     if (toAcc == nullptr){ cout << "Error: Destination account not found." << endl; return; }
 
+    fee_settings = Storage::loadFeeSettings();
     double fee = fee_settings.transfer_fee;
     if (amount + fee > fromAcc->balance){ cout << "Error: Insufficient funds." << endl; return; }
 
@@ -220,6 +222,7 @@ void UserService::balanceInquiry(const string& account_number){
         cout << "Error: Account does not belong to user." << endl; return;
     }
 
+    fee_settings = Storage::loadFeeSettings();
     double fee = fee_settings.balance_inquiry_fee;
     if (fee > acc->balance){ cout << "Error: Insufficient funds." << endl; return; }
 
