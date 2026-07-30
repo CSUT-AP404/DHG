@@ -1,12 +1,12 @@
+
 #include <iostream>
 #include <string>
 #include <vector>
 #include <iomanip>
 
-
-#include "include/services/Bankservice.h"
-#include "include/services/Adminservice.h"
-#include "include/models/Feesettings.h"
+#include "services/Bankservice.h"
+#include "services/Adminservice.h"
+#include "models/Feesettings.h"
 
 using namespace std;
 
@@ -225,9 +225,9 @@ int main() {
             double amount;
             try { amount = stod(args[1]); }
             catch (...) { cout << "Error: Invalid amount.\n"; continue; }
-            if (amount < 0) { cout << "Error: Fee cannot be negative.\n"; continue; }
+            if (amount < 0) { cout << "Error: Invalid fee amount.\n"; continue; }
             admin.setTransferFee(amount);
-            cout << "Transfer fee set to " << amount << ".\n";
+            cout << "Transfer fee set to " << amount << ".\n"; // already fixed precision
         }
         else if (cmd == "set_balance_inquiry_fee") {
             if (args.size() < 2) {
@@ -236,7 +236,7 @@ int main() {
             double amount;
             try { amount = stod(args[1]); }
             catch (...) { cout << "Error: Invalid amount.\n"; continue; }
-            if (amount < 0) { cout << "Error: Fee cannot be negative.\n"; continue; }
+            if (amount < 0) { cout << "Error: Invalid fee amount.\n"; continue; }
             admin.setBalanceInquiryFee(amount);
             cout << "Balance inquiry fee set to " << amount << ".\n";
         }

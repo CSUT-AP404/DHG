@@ -10,17 +10,18 @@
 #include "include/models/account.h"
 #include "include/models/Transaction.h"
 
+
 using namespace std;
-
+ 
 // ── helpers ───────────────────────────────────────────────────
-
+ 
 static string trim(const string& s) {
     size_t a = s.find_first_not_of(" \t\r\n");
     if (a == string::npos) return "";
     size_t b = s.find_last_not_of(" \t\r\n");
     return s.substr(a, b - a + 1);
 }
-
+ 
 // Tokenize on spaces; quoted strings become one token
 static vector<string> tokenize(const string& line) {
     vector<string> tokens;
@@ -38,7 +39,7 @@ static vector<string> tokenize(const string& line) {
     if (!cur.empty()) tokens.push_back(cur);
     return tokens;
 }
-
+ 
 // Strip dashes so "5022-1234-5678-0001" -> "5022123456780001"
 // UserService stores and searches by the raw 16-char form.
 static string stripDashes(const string& num) {
@@ -47,14 +48,14 @@ static string stripDashes(const string& num) {
     for (char c : num) if (c != '-') result += c;
     return result;
 }
-
+ 
 static string readLine(const string& prompt) {
     cout << prompt;
     string s;
     getline(cin, s);
     return trim(s);
 }
-
+ 
 static void printHelp() {
     cout <<
         "\n--- Authentication ---\n"
@@ -64,17 +65,17 @@ static void printHelp() {
         "\n--- Bank Accounts ---\n"
         "  open_account    — open a new bank account\n"
         "  my_accounts     — list your bank accounts\n"
-        "  delete_account <account_number>\n"
+        "  delete_my_account <account_number>\n"
         "\n--- Transactions ---\n"
         "  deposit_to      <account_number> <amount>\n"
         "  withdraw_from   <account_number> <amount>\n"
         "  send_money      <from_account>   <to_account> <amount>\n"
         "  balance_inquiry <account_number>\n"
         "\n--- User Management ---\n"
-        "  delete_user     — permanently delete your user account\n"
+        "  delete_my_user      — permanently delete your user account\n"
         "\n  help | exit\n\n";
 }
-
+ 
 // ── admin-only commands that must print "Invalid command" here ─
 static const vector<string> ADMIN_CMDS = {
     "create_branch", "list_branches",
@@ -84,26 +85,26 @@ static const vector<string> ADMIN_CMDS = {
     "clear_history", "reset_all",
     "set_transfer_fee", "set_balance_inquiry_fee", "show_fees"
 };
-
+ 
 static bool isAdminCmd(const string& cmd) {
     for (const auto& c : ADMIN_CMDS)
         if (c == cmd) return true;
     return false;
 }
-
+ 
 // =============================================================
 int main() {
     cout << fixed << setprecision(2);
-
+ 
     // ── Load all shared data once at startup ──────────────────
     vector<User>        users        = Storage::loadUsers();
     vector<Account>     accounts     = Storage::loadAccounts();
     vector<Transaction> transactions = Storage::loadTransactions();
-
+ 
     // Derive sequence counters from existing data
     int next_account_seq    = 0;
     int next_transaction_id = 1000;
-
+ 
     for (const auto& a : accounts) {
         const string& num = a.number;
         if (num.size() >= 4) {
@@ -116,38 +117,38 @@ int main() {
     for (const auto& t : transactions) {
         if (t.id > next_transaction_id) next_transaction_id = t.id;
     }
-
+ 
     // UserService holds references — mutations are visible here
     // and are persisted inside the service methods automatically.
     UserService userService(users, accounts, transactions,
                             next_account_seq, next_transaction_id);
-
+ 
     cout << "=== Bank User System ===\n"
          << "Type 'help' for a list of commands.\n\n";
-
+ 
     string line;
     while (true) {
         cout << "> ";
         if (!getline(cin, line)) break;
-
+ 
         line = trim(line);
         if (line.empty()) continue;
-
+ 
         vector<string> args = tokenize(line);
         if (args.empty()) continue;
         const string& cmd = args[0];
-
+ 
         // ── exit ───────────────────────────────────────────────
         if (cmd == "exit" || cmd == "quit") {
             cout << "Goodbye.\n";
             break;
         }
-
+ 
         // ── help ───────────────────────────────────────────────
         else if (cmd == "help") {
             printHelp();
         }
-
+ 
         // ── authentication ─────────────────────────────────────
         else if (cmd == "signup") {
             string nc = readLine("Enter national code: ");
@@ -162,7 +163,7 @@ int main() {
         else if (cmd == "logout") {
             userService.logout();
         }
-
+ 
         // ── bank accounts ──────────────────────────────────────
         else if (cmd == "open_account") {
             string pw = readLine("Enter account password: ");
@@ -171,7 +172,7 @@ int main() {
         else if (cmd == "my_accounts") {
             userService.myAccounts();
         }
-        else if (cmd == "delete_account") {
+        else if (cmd == "delete_my_account") {
             // accept: delete_account [account_number]
             string accNum;
             if (args.size() >= 2)
@@ -181,7 +182,7 @@ int main() {
             string pw = readLine("Enter account password: ");
             userService.deleteMyAccount(accNum, pw);
         }
-
+ 
         // ── transactions ───────────────────────────────────────
         else if (cmd == "deposit_to") {
             // accept: deposit_to <account> <amount>
@@ -259,13 +260,13 @@ int main() {
                 accNum = stripDashes(readLine("Enter account number: "));
             userService.balanceInquiry(accNum);
         }
-
+ 
         // ── user management ────────────────────────────────────
-        else if (cmd == "delete_user") {
+        else if (cmd == "delete_my_user") {
             string pw = readLine("Enter your user password: ");
             userService.deleteMyUser(pw);
         }
-
+ 
         // ── admin/unknown commands ─────────────────────────────
         else if (isAdminCmd(cmd)) {
             cout << "Error: Invalid command.\n";
@@ -274,6 +275,6 @@ int main() {
             cout << "Error: Invalid command.\n";
         }
     }
-
+ 
     return 0;
 }
