@@ -16,7 +16,7 @@ public:
     string password_hash;
 
     // Phase 2 constructor
-    Account(std::string number, string owner_national_code,int branch_id,string password_hash);
+    Account(string number, string owner_national_code,int branch_id,string password_hash);
 
     // Phase 1 constructor
     Account(string number, int branch_id,string password_hash);
