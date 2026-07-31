@@ -12,6 +12,8 @@
 #include"utils/Hash.h"
 #include"utils/Idgenerator.h"
 
+using namespace std;
+
 class UserService{
 private:
     FeeSettings fee_settings;     
@@ -21,7 +23,7 @@ private:
     vector<AccountRequest>& requests;       
     int& next_account_seq;
     int& next_transaction_id;
-    int& next_request_id;// Phase 3, starts at 2001
+    int& next_request_id;// Phase 3,starts at 2001
  
     User* current_user=nullptr; 
 
@@ -39,10 +41,17 @@ public:
     void login(const string& national_code, const string& password);
     void logout();
 
+   void listBranches(const vector<Branch>& branches);
+
+
     // accounts
-    void openAccount(const std::string& account_password);
+     void requestAccount(int branch_id, const vector<Branch>& branches);
+    void myRequests();
+    void cancelRequest(int request_id);
+    void activateAccount(int request_id, const string& account_password);
+    
     void myAccounts();
-    void deleteMyAccount(const std::string& account_number, const std::string& account_password);
+    void deleteMyAccount(const string& account_number, const string& account_password);
 
     // money
     void depositTo(const std::string& account_number, double amount);
