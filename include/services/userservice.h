@@ -7,6 +7,7 @@
 #include"models/account.h"
 #include"models/Transaction.h"
 #include"models/Feesettings.h"
+#include"models/branch.h"
 #include"storage/storage.h"
 #include"utils/Hash.h"
 #include"utils/Idgenerator.h"
@@ -14,27 +15,28 @@
 class UserService{
 private:
     FeeSettings fee_settings;     
-    std::vector<User>& users;
-    std::vector<Account>& accounts;
-    std::vector<Transaction>& transactions;
+    vector<User>& users;
+    vector<Account>& accounts;
+    vector<Transaction>& transactions;
+    vector<AccountRequest>& requests;       
     int& next_account_seq;
     int& next_transaction_id;
-
+    int& next_request_id;// Phase 3, starts at 2001
+ 
     User* current_user=nullptr; 
 
-    Account* findAccount(const std::string& account_number);
-    User* findUser(const std::string& national_code);
-    bool isValidNationalCode(const std::string& code);
+    Account* findAccount(const string& account_number);
+    User* findUser(const string& national_code);
+     AccountRequest* findRequest(int request_id);
+
+    bool isValidNationalCode(const string& code);
     void saveAll();
 
 public:
-    UserService(std::vector<User>& users,
-                std::vector<Account>& accounts, std::vector<Transaction>& transactions,
-                int& next_account_seq, int& next_transaction_id);
-
-    // session
-    void signup(const std::string& national_code, const std::string& password);
-    void login(const std::string& national_code, const std::string& password);
+      UserService(vector<User>&  users,vector<Account>&  accounts,vector<Transaction>&  transactions,vector<AccountRequest>& requests, int& next_account_seq,int& next_transaction_id, int& next_request_id);
+    
+    void signup(const string& national_code, const string& password);
+    void login(const string& national_code, const string& password);
     void logout();
 
     // accounts
