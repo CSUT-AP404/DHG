@@ -15,81 +15,92 @@ static string get_current_time(){
 }
 
 static string formatAccountNumber(const string& num){
-    if (num.size() != 16) return num;
+    if(num.size() != 16) return num;
     return num.substr(0,4)+"-"+num.substr(4,4)+"-"+num.substr(8,4)+"-"+num.substr(12,4);
 }
-
 UserService::UserService(vector<User>& users,
-                          vector<Account>& accounts, vector<Transaction>& transactions,
-                          int& next_account_seq, int& next_transaction_id)
+                         vector<Account>&   accounts,
+                         vector<Transaction>&  transactions,
+                         vector<AccountRequest>& requests,
+                         int& next_account_seq,
+                         int& next_transaction_id,
+                         int& next_request_id)
     : users(users), accounts(accounts), transactions(transactions),
-      next_account_seq(next_account_seq), next_transaction_id(next_transaction_id)
+      requests(requests), next_account_seq(next_account_seq),
+      next_transaction_id(next_transaction_id), next_request_id(next_request_id)
 {
-    fee_settings = Storage::loadFeeSettings(); 
+   fee_settings= Storage::loadFeeSettings(); 
 }
 
 void UserService::saveAll(){
     Storage::saveUsers(users);
     Storage::saveAccounts(accounts);
     Storage::saveTransactions(transactions);
+    Storage::saveRequests(requests);
+
 }
 
 User* UserService::findUser(const string& national_code){
-    for (auto& u : users)
-        if (u.national_code == national_code) return &u;
+    for(auto& u:users)
+        if(u.national_code == national_code) return &u;
     return nullptr;
 }
 
 Account* UserService::findAccount(const string& account_number){
-    for (auto& a : accounts)
-        if (a.number == account_number) return &a;
+    for(auto& a:accounts)
+        if(a.number == account_number) return &a;
     return nullptr;
 }
+AccountRequest* UserService::findRequest(int id) {
+    for(auto& r:requests) if (r.id == id) return &r;
+    return nullptr;
+}
+ 
 
 bool UserService::isValidNationalCode(const string& code){
-    if (code.size() < 8 || code.size() > 10) return false;
-    for (char c : code) if (c < '0' || c > '9') return false;
+    if(code.size() < 8 || code.size() > 10) return false;
+    for(char c : code) if (c < '0' || c > '9') return false;
     string padded = code;
-    while (padded.size() < 10) padded = "0" + padded;
+    while(padded.size() < 10) padded = "0" + padded;
 
-    int sum = 0;
-    for (int i = 0; i < 9; ++i){
-        int digit = padded[i] - '0';
+    int sum= 0;
+    for(int i = 0;i < 9; ++i){
+        int digit= padded[i] - '0';
         sum += digit * (10 - i);
     }
-    int remainder = sum % 11;
-    int control = padded[9] - '0';
-    if (remainder < 2) return control == remainder;
-    return control == (11 - remainder);
+    int remainder= sum % 11;
+    int control= padded[9] - '0';
+    if(remainder< 2) return control == remainder;
+    return control== (11- remainder);
 }
 
 // ---------------- session ----------------
 
 void UserService::signup(const string& national_code, const string& password){
-    if (current_user != nullptr){ cout << "Error: User already logged in." << endl; return; }
-    if (!isValidNationalCode(national_code)){ cout << "Error: Invalid national code." << endl; return; }
-    if (findUser(national_code) != nullptr){ cout << "Error: User already exists." << endl; return; }
+    if(current_user != nullptr){ cout<< "Error: User already logged in."<< endl; return; }
+    if(!isValidNationalCode(national_code)){ cout<< "Error: Invalid national code."<< endl; return; }
+    if(findUser(national_code) != nullptr){ cout<< "Error: User already exists."<< endl; return; }
 
     User u(national_code, Hash::generate_Password(password), false);
     users.push_back(u);
-    cout << "User created." << endl;
+    cout<< "User created."<< endl;
     saveAll();
 }
 
 void UserService::login(const string& national_code, const string& password){
-    if (current_user != nullptr){ cout << "Error: User already logged in." << endl; return; }
+    if(current_user != nullptr){ cout << "Error: User already logged in."<< endl; return; }
     User* u = findUser(national_code);
-    if (u == nullptr){ cout << "Error: User not found." << endl; return; }
-    if (!Hash::isPasswordCorrect(password, u->password_hash)){ cout << "Error: Wrong user password." << endl; return; }
+    if(u== nullptr){ cout<< "Error: User not found."<< endl; return; }
+    if(!Hash::isPasswordCorrect(password, u->password_hash)){ cout<< "Error: Wrong user password."<< endl; return; }
 
-    current_user = u;
-    cout << "Logged in." << endl;
+    current_user= u;
+    cout<<"Logged in."<< endl;
 }
 
 void UserService::logout(){
-    if (current_user == nullptr){ cout << "Error: No user logged in." << endl; return; }
-    current_user = nullptr;
-    cout << "Logged out." << endl;
+    if(current_user== nullptr){ cout<< "Error: No user logged in."<< endl; return; }
+    current_user= nullptr;
+    cout<< "Logged out."<< endl;
 }
 
 // ---------------- accounts ----------------
