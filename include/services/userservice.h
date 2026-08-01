@@ -54,12 +54,12 @@ public:
     void deleteMyAccount(const string& account_number, const string& account_password);
 
     // money
-    void depositTo(const std::string& account_number, double amount);
-    void withdrawFrom(const std::string& account_number, double amount, const std::string& account_password);
-    void sendMoney(const std::string& from, const std::string& to, double amount, const std::string& account_password);
-    void balanceInquiry(const std::string& account_number);
+    void depositTo(const string& account_number, double amount);
+    void withdrawFrom(const string& account_number, double amount, const string& account_password);
+    void sendMoney(const string& from, const string& to, double amount, const string& account_password);
+    void balanceInquiry(const string& account_number);
 
-    void deleteMyUser(const std::string& user_password);
+    void deleteMyUser(const string& user_password);
 };
 
 #endif

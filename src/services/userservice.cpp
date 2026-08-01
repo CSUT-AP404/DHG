@@ -245,7 +245,7 @@ void UserService::depositTo(const string& account_number, double amount){
 }
 
 void UserService::withdrawFrom(const string& account_number, double amount, const string& account_password){
-    if(current_user == nullptr){ cout << "Error: No user logged in." << endl; return; }
+    if(current_user == nullptr){ cout<< "Error: No user logged in." << endl; return; }
     if(amount <= 0){cout<< "Error: Amount must be positive." << endl; return; }
     Account* acc = findAccount(account_number);
     if(acc == nullptr){cout<< "Error: Account not found." << endl; return; }
@@ -253,7 +253,7 @@ void UserService::withdrawFrom(const string& account_number, double amount, cons
         cout<<"Error: Account does not belong to user." << endl; return;
     }
     if(!Hash::isPasswordCorrect(account_password, acc->password_hash)){
-        cout << "Error: Wrong account password." << endl; return;
+        cout<< "Error: Wrong account password." << endl; return;
     }
     if(amount> acc->balance){cout<< "Error: Insufficient funds." << endl; return; }
 
@@ -279,7 +279,7 @@ void UserService::sendMoney(const string& from, const string& to, double amount,
     if(!Hash::isPasswordCorrect(account_password, fromAcc->password_hash)){
         cout<< "Error: Wrong account password." << endl; return;
     }
-    Account* toAc= findAccount(to);
+    Account* toAcc= findAccount(to);
     if(toAcc == nullptr){cout<< "Error: Destination account not found." << endl; return; }
 
     fee_settings= Storage::loadFeeSettings();
