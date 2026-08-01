@@ -30,7 +30,7 @@ public:
     void branchDashboard(int branch_id);
     void listRequests(int branch_id);
     void approveRequest(int request_id);
-    void rejectRequest(int request_id, const string& reason);
+    void rejectRequest(int request_id, const string&  reason);
 
 };
 

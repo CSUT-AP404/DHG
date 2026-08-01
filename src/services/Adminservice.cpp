@@ -96,6 +96,16 @@ void AdminService::approveRequest(int request_id){
     Storage::saveRequests(requests);
     cout<< "Request " << request_id << " approved. Waiting for user activation." << endl;
 }
+void AdminService::rejectRequest(int request_id, const string& reason){
+    AccountRequest* r = findRequest(request_id);
+    if(!r){ cout << "Error: Request not found."     << endl; return; }
+    if(r->status != "PENDING") { cout << "Error: Request is not pending." << endl; return; }
+    r->status= "REJECTED";
+    r->reason= reason;
+    r->date= now_str();
+    Storage::saveRequests(requests);
+    cout<< "Request " << request_id << " rejected." << endl;
+}
 
 FeeSettings AdminService::showFees()const{
     return fee_settings;
