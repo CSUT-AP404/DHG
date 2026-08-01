@@ -87,6 +87,15 @@ void AdminService::listRequests(int branch_id){
     if(!found) cout<< "No pending requests for this branch." << endl;
 }
 
+void AdminService::approveRequest(int request_id){
+    AccountRequest* r = findRequest(request_id);
+    if(!r){cout<< "Error: Request not found."     << endl; return; }
+    if(r->status != "PENDING"){ cout << "Error: Request is not pending." << endl; return; }
+    r->status= "APPROVED";
+    r->date= now_str();
+    Storage::saveRequests(requests);
+    cout<< "Request " << request_id << " approved. Waiting for user activation." << endl;
+}
 
 FeeSettings AdminService::showFees()const{
     return fee_settings;
