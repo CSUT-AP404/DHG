@@ -69,6 +69,25 @@ void AdminService::branchDashboard(int branch_id){
 }
  
 
+void AdminService::listRequests(int branch_id){
+    Branch* b= findBranch(branch_id);
+    if(!b){cout<< "Error: Branch not found." << endl; return; }
+ 
+    bool found= false;
+    for(const auto& r : requests){
+        if(r.branch_id == branch_id && r.status == "PENDING") {
+            cout<< r.id
+                 << " | User: "   << r.national_code
+                 << " | Branch: " << r.branch_id
+                 << " | "         << r.date
+                 << " | PENDING"  << endl;
+            found = true;
+        }
+    }
+    if(!found) cout<< "No pending requests for this branch." << endl;
+}
+
+
 FeeSettings AdminService::showFees()const{
     return fee_settings;
 }
