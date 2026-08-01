@@ -24,7 +24,15 @@ AdminService::AdminService(vector<AccountRequest>& requests, vector<Account>& ac
     fee_settings = Storage::loadFeeSettings();
 }
  
-
+AccountRequest* AdminService::findRequest(int id){
+    for(auto& r:requests) if(r.id == id) return &r;
+    return nullptr;
+}
+Branch* AdminService::findBranch(int id){
+    for(auto& b:branches) if(b.id == id) return &b;
+    return nullptr;
+}
+ 
 void AdminService::setTransferFee(double amount){
     fee_settings.transfer_fee = amount;
     Storage::saveFeeSettings(fee_settings);
