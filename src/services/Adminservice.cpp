@@ -39,10 +39,36 @@ void AdminService::setTransferFee(double amount){
 }
 
 void AdminService::setBalanceInquiryFee(double amount){
-    fee_settings.balance_inquiry_fee = amount;
+    fee_settings.balance_inquiry_fee= amount;
     Storage::saveFeeSettings(fee_settings);
 }
+//---------------------------
+void AdminService::branchDashboard(int branch_id){
+    Branch* b= findBranch(branch_id);
+    if(!b){cout<< "Error: Branch not found." << endl; return; }
+ 
+    int active = 0;
+    int pending = 0;
+    int rejected = 0;
+    string today = today_str();
+ 
+    for(const auto& a:accounts)
+        if(a.branch_id == branch_id && a.is_active) active++;
+ 
+    for(const auto& r:requests) {
+        if(r.branch_id != branch_id) continue;
+        if(r.status == "PENDING") pending++;
+        if(r.status == "REJECTED" && r.date.size() >= 10 && r.date.substr(0,10) == today)
+            rejected++;
+    }
+ 
+    cout<< "Branch: "           << b->name << endl;
+    cout<< "Active accounts : " << active  << endl;
+    cout<< "Pending requests: " << pending << endl;
+    cout<< "Rejected (today): " << rejected << endl;
+}
+ 
 
-FeeSettings AdminService::showFees() const{
+FeeSettings AdminService::showFees()const{
     return fee_settings;
 }

@@ -26,6 +26,12 @@ public:
     void setTransferFee(double amount);
     void setBalanceInquiryFee(double amount);
     FeeSettings showFees() const;
+
+    void branchDashboard(int branch_id);
+    void listRequests(int branch_id);
+    void approveRequest(int request_id);
+    void rejectRequest(int request_id, const string& reason);
+
 };
 
 #endif
