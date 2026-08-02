@@ -14,29 +14,43 @@
 
 using namespace std;
 
+static const double LIMIT_ONLINE =  50000000.0;
+static const double LIMIT_TRANSFER= 200000000.0;
+static const double LIMIT_PAYA = 500000000.0;
+ 
+
 class UserService{
 private:
     FeeSettings fee_settings;     
     vector<User>& users;
     vector<Account>& accounts;
     vector<Transaction>& transactions;
-    vector<AccountRequest>& requests;       
+    vector<AccountRequest>& requests; 
+    vector<OTP>&    otps;
+    vector<PayaRequest>&  paya_requests;
+       
     int& next_account_seq;
     int& next_transaction_id;
     int& next_request_id;// Phase 3,starts at 2001
+    int& next_paya_id;
+
+    
  
     User* current_user=nullptr; 
 
     Account* findAccount(const string& account_number);
     User* findUser(const string& national_code);
      AccountRequest* findRequest(int request_id);
+    OTP*  findOTP (const string& account_number);
+    Account*  findByIBAN(const string& iban);
 
     bool isValidNationalCode(const string& code);
     void saveAll();
 
 public:
-      UserService(vector<User>&  users,vector<Account>&  accounts,vector<Transaction>&  transactions,vector<AccountRequest>& requests, int& next_account_seq,int& next_transaction_id, int& next_request_id);
-    
+   UserService(vector<User>&  users,vector<Account>&  accounts,vector<Transaction>&  transactions,vector<AccountRequest>& requests,vector<OTP>& otps,
+   vector<PayaRequest>& paya_requests,int& next_account_seq,int& next_transaction_id,int& next_request_id,int& next_paya_id);
+     
     void signup(const string& national_code, const string& password);
     void login(const string& national_code, const string& password);
     void logout();

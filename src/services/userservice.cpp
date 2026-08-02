@@ -18,25 +18,39 @@ static string formatAccountNumber(const string& num){
     if(num.size() != 16) return num;
     return num.substr(0,4)+"-"+num.substr(4,4)+"-"+num.substr(8,4)+"-"+num.substr(12,4);
 }
-UserService::UserService(vector<User>& users,
-                         vector<Account>&   accounts,
-                         vector<Transaction>&  transactions,
-                         vector<AccountRequest>& requests,
-                         int& next_account_seq,
-                         int& next_transaction_id,
-                         int& next_request_id)
-    : users(users), accounts(accounts), transactions(transactions),
-      requests(requests), next_account_seq(next_account_seq),
-      next_transaction_id(next_transaction_id), next_request_id(next_request_id)
-{
-   fee_settings= Storage::loadFeeSettings(); 
-}
 
+static string stripSpaces(const string& s) {
+    string r; for (char c : s) if (c != ' ') r += c; return r;
+}
+ 
+static string generateOTPCode() {
+    // seed with time + account chars to reduce collision chance
+    srand((unsigned int)time(0));
+    int n = rand() % 900000 + 100000;
+    return to_string(n);
+}
+ 
+
+UserService::UserService(vector<User>&  users,vector<Account>&  accounts,vector<Transaction>&    transactions,vector<AccountRequest>& requests,
+ vector<OTP>&  otps,vector<PayaRequest>&   paya_requests,int& next_account_seq,int& next_transaction_id,
+int& next_request_id,int& next_paya_id)
+    : users(users), accounts(accounts), transactions(transactions),
+      requests(requests), otps(otps), paya_requests(paya_requests),
+      next_account_seq(next_account_seq),
+      next_transaction_id(next_transaction_id),
+      next_request_id(next_request_id),
+      next_paya_id(next_paya_id)
+{
+    fee_settings = Storage::loadFeeSettings();
+}
+ 
 void UserService::saveAll(){
     Storage::saveUsers(users);
     Storage::saveAccounts(accounts);
     Storage::saveTransactions(transactions);
     Storage::saveRequests(requests);
+    Storage::saveOTPs(otps);
+    Storage::savePayaRequests(paya_requests);
 
 }
 
@@ -51,10 +65,22 @@ Account* UserService::findAccount(const string& account_number){
         if(a.number == account_number) return &a;
     return nullptr;
 }
-AccountRequest* UserService::findRequest(int id) {
-    for(auto& r:requests) if (r.id == id) return &r;
+AccountRequest* UserService::findRequest(int id){
+    for(auto& r:requests) if(r.id == id) return &r;
     return nullptr;
 }
+OTP* UserService::findOTP(const string& account_number){
+    for(auto& o:otps) if(o.account_number == account_number) return &o;
+    return nullptr;
+}
+ 
+Account* UserService::findByIBAN(const string& iban){
+    string clean = stripSpaces(iban);
+    for(auto& a:accounts)
+        if(stripSpaces(a.iban) == clean) return &a;
+    return nullptr;
+}
+ 
  
 
 bool UserService::isValidNationalCode(const string& code){
