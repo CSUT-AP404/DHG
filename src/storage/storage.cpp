@@ -20,6 +20,8 @@ const string USERS_PATH= "data/users.json";
 const string FEES_PATH="data/fees.json";
 const string REQUESTS_PATH="data/requests.json";
 const string OTPS_PATH ="data/otps.json";
+const string PAYA_PATH= "data/paya_requests.json";
+
 
 void Storage::saveAccounts(const vector<Account>&accounts){
     json j=json::array();
@@ -139,10 +141,24 @@ void Storage::saveOTPs(const vector<OTP>& v){
 }
     vector<OTP> Storage::loadOTPs(){
     vector<OTP> v;
-    ifstream f(OTPS_PATH);
+    std::ifstream f(OTPS_PATH);
     if(!f.is_open()) return v;
     json j; f >> j;
     for(const auto& item : j) v.push_back(OTP::fromJson(item));
     return v;
 }
  
+void Storage::savePayaRequests(const vector<PayaRequest>& v){
+    json j= json::array();
+    for(const auto& p : v) j.push_back(p.toJson());
+    std::ofstream f(PAYA_PATH);
+    if(f.is_open()) f << j.dump(4);
+}
+vector<PayaRequest> Storage::loadPayaRequests(){
+    vector<PayaRequest> v;
+    std::ifstream f(PAYA_PATH);
+    if(!f.is_open()) return v;
+    json j; f >> j;
+    for(const auto& item : j) v.push_back(PayaRequest::fromJson(item));
+    return v;
+}

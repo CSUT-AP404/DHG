@@ -30,10 +30,13 @@ public:
     static void saveRequests(const vector<AccountRequest>& requests);
     static vector<AccountRequest> loadRequests();
 
-     static void saveOTPs(const std::vector<OTP>&  otps);
-    static std::vector<OTP>   loadOTPs();
- 
+     static void saveOTPs(const vector<OTP>&  otps);
+    static vector<OTP>   loadOTPs();
 
+       static void savePayaRequests(const vector<PayaRequest>& payas);
+    static vector<PayaRequest> loadPayaRequests();
 };
+ 
+ 
 
 #endif
