@@ -343,6 +343,37 @@ void UserService::balanceInquiry(const string& account_number){
     saveAll();
 }
 
+// ── Phase 4: OTP ──────────────────────────────────────────────────────────────
+void UserService::requestOTP(const string& acc_number){
+    if(!current_user) {cout<< "Error: No user logged in." << endl; return; }
+    Account* acc = findAccount(acc_number);
+    if(!acc){ cout<< "Error: Account not found."    << endl; return; }
+    if(acc->owner_national_code != current_user->national_code){cout<< "Error: Account does not belong to user." << endl; return; }
+ 
+    // If a valid OTP already exists for this account, return the same one
+    OTP* existing=findOTP(acc_number);
+    if(existing && !existing->isExpired()) {
+        cout<< "OTP: " << existing->code << endl;
+        cout<< "expires in " << existing->secondsLeft() << " seconds" << endl;
+        return;
+    }
+ 
+    // Remove expired OTP for this account if any
+    if(existing){
+        vector<OTP> rem;
+        for(const auto& o : otps)
+            if(o.account_number != acc_number) rem.push_back(o);
+        otps = rem;
+    }
+ 
+    string code=generateOTPCode();
+    time_t expires=time(0) + 120;
+    otps.push_back(OTP(acc_number, code, expires));
+    cout<< "OTP: " << code << endl;
+    cout<< "expires in 120 seconds" << endl;
+    Storage::saveOTPs(otps);
+}
+ 
 // ---------------- user deletion ----------------
 
 void UserService::deleteMyUser(const string& user_password){
