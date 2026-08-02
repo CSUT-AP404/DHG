@@ -59,4 +59,19 @@ public:
     static OTP fromJson(const json& j);
 };
  
+class PayaRequest{
+public:
+    int    id;
+    string from_account;
+    string destination_iban;
+    double amount;
+    string status;
+    int    transaction_id;   
+ 
+    PayaRequest(int id, string from_account, string destination_iban,double amount, string status = "PENDING",int transaction_id = -1);
+ 
+    json toJson()const;
+    static PayaRequest fromJson(const json& j);
+};
+ 
 #endif

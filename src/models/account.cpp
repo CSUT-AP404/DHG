@@ -92,3 +92,31 @@ OTP OTP::fromJson(const json& j){
     );
 }
  
+//------paya
+PayaRequest::PayaRequest(int id, string from_account, string destination_iban,double amount, string status, int transaction_id)
+    : id(id), from_account(from_account), destination_iban(destination_iban),
+      amount(amount), status(status), transaction_id(transaction_id)
+{}
+ 
+json PayaRequest::toJson()const{
+    return json{
+        {"id",id},
+        {"from_account", from_account},
+        {"destination_iban", destination_iban},
+        {"amount", amount},
+        {"status", status},
+        {"transaction_id",transaction_id}
+    };
+}
+ 
+PayaRequest PayaRequest::fromJson(const json& j) {
+    return PayaRequest(
+        j.at("id").get<int>(),
+        j.at("from_account").get<string>(),
+        j.at("destination_iban").get<string>(),
+        j.at("amount").get<double>(),
+        j.value("status", "PENDING"),
+        j.value("transaction_id", -1)
+    );
+}
+ 
