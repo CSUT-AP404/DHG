@@ -1,5 +1,6 @@
 #include"models/account.h"
 using namespace std;
+
 // phase 2 constructor
 Account::Account(string number,string owner_national_code,int branch_id,string password_hash)
     : number(number),
@@ -70,3 +71,24 @@ AccountRequest AccountRequest::fromJson(const json& j) {
         j.value("reason", "")
     );
 }
+//------otp
+OTP::OTP(string account_number, string code, time_t expires_at)
+    : account_number(account_number), code(code), expires_at(expires_at)
+{}
+ 
+json OTP::toJson()const{
+    return json{
+        {"account_number", account_number},
+        {"code", code},
+        {"expires_at",(long long)expires_at}
+    };
+}
+ 
+OTP OTP::fromJson(const json& j){
+    return OTP(
+        j.at("account_number").get<string>(),
+        j.at("code").get<string>(),
+        (time_t)j.at("expires_at").get<long long>()
+    );
+}
+ 

@@ -42,6 +42,10 @@ void AdminService::setBalanceInquiryFee(double amount){
     fee_settings.balance_inquiry_fee= amount;
     Storage::saveFeeSettings(fee_settings);
 }
+FeeSettings AdminService::showFees()const{
+    return fee_settings;
+}
+
 //---------------------------
 void AdminService::branchDashboard(int branch_id){
     Branch* b= findBranch(branch_id);
@@ -105,16 +109,4 @@ void AdminService::rejectRequest(int request_id, const string& reason){
     r->date= now_str();
     Storage::saveRequests(requests);
     cout<< "Request " << request_id << " rejected." << endl;
-}
-
-void AdminService::setTransferFee(double amount){
-    fee_settings.transfer_fee = amount;
-    Storage::saveFeeSettings(fee_settings);
-} 
-void AdminService::setBalanceInquiryFee(double amount){
-    fee_settings.balance_inquiry_fee = amount;
-    Storage::saveFeeSettings(fee_settings);
-}
-FeeSettings AdminService::showFees()const{
-    return fee_settings;
 }

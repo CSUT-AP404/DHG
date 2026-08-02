@@ -14,6 +14,7 @@ public:
     double balance;
     bool is_active;
     string password_hash;
+    string iban;
 
     // Phase 2 constructor
     Account(string number, string owner_national_code,int branch_id,string password_hash);
@@ -38,6 +39,24 @@ public:
  
     json toJson()const;
     static AccountRequest fromJson(const json& j);
+};
+ 
+class OTP{
+public:
+    string account_number;
+    string code;
+    time_t expires_at;
+ 
+    OTP(string account_number, string code, time_t expires_at);
+ 
+    bool isExpired()const{return time(0) > expires_at; }
+    int  secondsLeft()const{
+        long s=(long)expires_at - (long)time(0);
+        return s>0 ? (int)s : 0;
+    }
+ 
+    json toJson() const;
+    static OTP fromJson(const json& j);
 };
  
 #endif
