@@ -373,6 +373,40 @@ void UserService::requestOTP(const string& acc_number){
     cout<< "expires in 120 seconds" << endl;
     Storage::saveOTPs(otps);
 }
+
+ 
+// ── Phase 4: online payment ───────────────────────────────────────────────────
+void UserService::onlinePayment(const string& from, const string& to,double amount, const string& otp_code){
+    if(!current_user){ cout<< "Error: No user logged in."      << endl; return; }
+    if(amount <= 0){ cout<< "Error: Amount must be positive." << endl; return; }
+    if(amount > LIMIT_ONLINE){ cout<< "Error: Transaction limit exceeded." << endl; return; }
+ 
+    Account* src=findAccount(from);
+    if(!src){cout<< "Error: Source account not found."      << endl; return; }
+    if(src->owner_national_code != current_user->national_code){ cout << "Error: Account does not belong to user." << endl; return; }
+ 
+    // OTP checks — expiry before validity
+      OTP* otp = findOTP(from);
+    if(!otp || otp->isExpired()){cout<< "Error: OTP expired."  << endl; return; }
+    if(otp->code != otp_code){cout<< "Error: Invalid OTP."  << endl; return; }
+ 
+       Account* dst = findAccount(to);
+       if(!dst){cout<< "Error: Destination account not found." << endl; return; }
+        if(amount > src->balance){cout<< "Error: Insufficient funds." << endl; return; }
+    src->balance -= amount;
+    dst->balance += amount;
+    // Invalidate OTP after successful use
+    vector<OTP> rem;
+    for(const auto& o : otps) if(o.account_number != from) rem.push_back(o);
+    otps = rem;
+ 
+    next_transaction_id++;
+    transactions.push_back(Transaction(next_transaction_id, "ONLINE_PAYMENT",from, to, amount, get_current_time(), src->balance));
+    cout<< "Payment successful." << endl;
+    cout<< "Transaction ID: " << next_transaction_id << endl;
+    cout<< "New balance: " << fixed << setprecision(2) << src->balance << endl;
+    saveAll();
+}
  
 // ---------------- user deletion ----------------
 
