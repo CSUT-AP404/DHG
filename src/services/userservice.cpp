@@ -407,6 +407,41 @@ void UserService::onlinePayment(const string& from, const string& to,double amou
     cout<< "New balance: " << fixed << setprecision(2) << src->balance << endl;
     saveAll();
 }
+// ── Phase 4: IBAN & Paya ──────────────────────────────────────────────────────
+void UserService::showIBAN(const string& acc_number){
+    if(!current_user) {cout<< "Error: No user logged in." << endl; return; }
+    Account* acc = findAccount(acc_number);
+    if(!acc){cout<< "Error: Account not found."             << endl; return; }
+    if(acc->owner_national_code != current_user->national_code){cout<< "Error: Account does not belong to user." << endl; return; }
+    cout<< "IBAN: " << acc->iban << endl;
+}
+ 
+void UserService::payaTransfer(const string& from_account,const string& destination_iban,double amount, const string& acc_password) {
+    if(!current_user){cout<< "Error: No user logged in."      << endl; return; }
+    if(amount <= 0){cout<< "Error: Amount must be positive." << endl; return; }
+    if(amount > LIMIT_PAYA){cout<< "Error: Transaction limit exceeded." << endl; return; }
+ 
+    Account* src= findAccount(from_account);
+    if(!src){cout<< "Error: Source account not found."      << endl; return; }
+    if(src->owner_national_code != current_user->national_code){cout<< "Error: Account does not belong to user." << endl; return; }
+    if(!Hash::isPasswordCorrect(acc_password, src->password_hash)){cout<< "Error: Wrong account password."   << endl; return; }
+ 
+    // Validate destination IBAN exists in our system
+    Account* dst= findByIBAN(destination_iban);
+    if(!dst){cout<< "Error: Invalid destination IBAN" << endl; return; }
+ 
+    if(amount > src->balance){cout<< "Error: Insufficient funds" << endl; return; }
+ 
+    // Deduct immediately — returned to src if admin rejects
+    src->balance -= amount;
+ 
+    paya_requests.push_back(PayaRequest(next_paya_id,from_account,destination_iban,amount));
+    cout<< "Paya request registered" << endl;
+    cout<< "Request ID: " << next_paya_id << endl;
+    cout<< "Status: Pending" << endl;
+    next_paya_id++;
+    saveAll();
+}
  
 // ---------------- user deletion ----------------
 

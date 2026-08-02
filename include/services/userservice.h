@@ -76,7 +76,10 @@ public:
     void requestOTP(const string& account_number);
     void onlinePayment(const string& from, const string& to, double amount, const string& otp_code);
  
-
+    
+    void showIBAN(const string& account_number);
+    void payaTransfer(const string& from_account,const string& destination_iban,double amount, const string& account_password);
+ 
     void deleteMyUser(const string& user_password);
 };
 
