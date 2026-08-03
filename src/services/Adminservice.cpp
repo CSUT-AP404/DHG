@@ -142,3 +142,23 @@ void AdminService::listPayaRequests(){
         cout<< endl;
     }
 }
+
+
+void AdminService::approvePaya(int paya_id){
+    PayaRequest* p = findPaya(paya_id);
+    if(!p){cout<< "Error: Request not found."      << endl; return; }
+    if(p->status != "PENDING"){cout<< "Error: Request is not pending." << endl; return; }
+    Account* dst = findByIBAN(p->destination_iban);  
+if(!dst){cout<< "Error: Destination account not found." << endl; return; }
+    
+dst->balance += p->amount;
+    next_transaction_id++;
+    transactions.push_back(Transaction(next_transaction_id, "PAYA", p->from_account , p->destination_iban,
+     p->amount, now_str(), dst->balance));
+      p->status ="COMPLETED";
+       p->transaction_id =next_transaction_id;
+    Storage::saveAccounts(accounts);
+    Storage::saveTransactions(transactions);
+    Storage::savePayaRequests(paya_requests);
+    cout<< "Paya approved. Transaction ID: " << next_transaction_id << endl;
+}
