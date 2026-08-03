@@ -130,3 +130,15 @@ void AdminService::rejectRequest(int request_id, const string& reason){
     Storage::saveRequests(requests);
     cout<< "Request " << request_id << " rejected." << endl;
 }
+
+void AdminService::listPayaRequests(){
+    if(paya_requests.empty()){cout<< "No paya requests." << endl; return; }
+    for(const auto& p:paya_requests) {
+        cout<< "Request ID: "       << p.id               << endl;
+        cout<< "Source Account: "   << p.from_account     << endl;
+        cout<< "Destination IBAN: " << p.destination_iban << endl;
+        cout<< "Amount: " << fixed << setprecision(2) << p.amount << endl;
+        cout<< "Status: "           << p.status           << endl;
+        cout<< endl;
+    }
+}
