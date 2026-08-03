@@ -17,9 +17,17 @@ static string now_str() {
     strftime(buf, 11, "%Y-%m-%d", t);
     return string(buf);
 }
+ 
+static string stripSpaces(const string& s){
+    string r; for (char c : s) if (c != ' ') r += c; return r;
+}
+ 
 
-AdminService::AdminService(vector<AccountRequest>& requests, vector<Account>& accounts, vector<Branch>&  branches)
-    :requests(requests), accounts(accounts), branches(branches)
+AdminService::AdminService(vector<AccountRequest>& requests,vector<Account>&  accounts,vector<Branch>&   branches,
+    vector<PayaRequest>& paya_requests,vector<Transaction>&  transactions,int& next_transaction_id)
+    : requests(requests), accounts(accounts), branches(branches),
+      paya_requests(paya_requests), transactions(transactions),
+      next_transaction_id(next_transaction_id)
 {
     fee_settings = Storage::loadFeeSettings();
 }
@@ -30,6 +38,18 @@ AccountRequest* AdminService::findRequest(int id){
 }
 Branch* AdminService::findBranch(int id){
     for(auto& b:branches) if(b.id == id) return &b;
+    return nullptr;
+}
+
+PayaRequest* AdminService::findPaya(int id){
+    for(auto& p:paya_requests) if(p.id == id) return &p;
+    return nullptr;
+}
+ 
+Account* AdminService::findByIBAN(const string& iban){
+    string clean = stripSpaces(iban);
+    for(auto& a:accounts)
+        if(stripSpaces(a.iban) == clean) return &a;
     return nullptr;
 }
  

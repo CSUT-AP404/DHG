@@ -1,27 +1,35 @@
 #ifndef ADMINSERVICE_H
 #define ADMINSERVICE_H
 
-#include "models/Feesettings.h"
-#include "storage/storage.h"
-
+#include<string>
+#include<vector>
+#include"models/Feesettings.h"
+#include"models/account.h"
+#include"models/branch.h"
+#include"models/Transaction.h"
+#include"storage/storage.h"
+ 
 using namespace std;
 
 class AdminService{
 private:
     FeeSettings fee_settings;
-   
     vector<AccountRequest>& requests;
     vector<Account>&  accounts;
     vector<Branch>&   branches;
-
-    
-    AccountRequest* findRequest(int request_id);
-    Branch*   findBranch (int branch_id);
+    vector<PayaRequest>&  paya_requests;
+    vector<Transaction>&  transactions;
+    int& next_transaction_id;
  
-
+    AccountRequest* findRequest(int id);
+    Branch*  findBranch(int id);
+    PayaRequest* findPaya(int id);
+    Account*  findByIBAN(const string& iban);
+ 
 public:
-    AdminService(vector<AccountRequest>& requests,vector<Account>&  accounts,vector<Branch>&  branches);
- 
+    AdminService(vector<AccountRequest>& requests,vector<Account>& accounts,vector<Branch>&  branches,
+vector<PayaRequest>&  paya_requests,vector<Transaction>&  transactions,int& next_transaction_id);
+  
 
     void setTransferFee(double amount);
     void setBalanceInquiryFee(double amount);
@@ -31,6 +39,11 @@ public:
     void listRequests(int branch_id);
     void approveRequest(int request_id);
     void rejectRequest(int request_id, const string&  reason);
+
+    
+    void listPayaRequests();
+    void approvePaya(int paya_id);
+    void rejectPaya(int paya_id);
 
 };
 
