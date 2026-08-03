@@ -38,30 +38,6 @@ static string readLine(const string& prompt){
     cout<< prompt; string s; getline(cin, s); return trim(s);
 }
 
-static void printHelp(){
-    cout <<
-        "\n--- Authentication ---\n"
-        "  signup | login | logout\n"
-        "\n--- Branch Info ---\n"
-        "  list_branches\n"
-        "\n--- Account Requests (Phase 3) ---\n"
-        "  request_account  <branch_id>\n"
-        "  my_requests\n"
-        "  cancel_request   <request_id>\n"
-        "  activate_account <request_id>\n"
-        "\n--- Bank Accounts ---\n"
-        "  my_accounts\n"
-        "  delete_my_account <account_number>\n"
-        "\n--- Transactions ---\n"
-        "  deposit_to      <account_number> <amount>\n"
-        "  withdraw_from   <account_number> <amount>\n"
-        "  send_money      <from> <to> <amount>\n"
-        "  balance_inquiry <account_number>\n"
-        "\n--- User Management ---\n"
-        "  delete_my_user\n"
-        "\n  help | exit\n\n";
-}
-
 
 static const vector<string> INVALID_CMDS ={
     "create_branch","list_accounts","create_account","close_account",
@@ -118,26 +94,25 @@ int main(){
     string line;
     while(true){
         cout<< "> ";
-        if(!getline(cin, line)) break;
-        line = trim(line);
-        if(line.empty()) continue;
-        vector<string> args = tokenize(line);
-        if(args.empty()) continue;
+ if(!getline(cin, line)) break;
+    line = trim(line);
+     if(line.empty()) continue;
+      vector<string> args = tokenize(line);
+       if(args.empty()) continue;
         const string& cmd = args[0];
 
-        if(cmd == "exit" || cmd == "quit"){cout<< "Goodbye.\n"; break; }
-        else if(cmd == "help"){printHelp(); }
-
-        else if (cmd == "signup"){
+         if(cmd == "exit" || cmd == "quit"){cout<< "Goodbye.\n"; break; }
+      
+          else if (cmd == "signup"){
             string nc = readLine("Enter national code: ");
             string pw = readLine("Enter password: ");
             userService.signup(nc, pw);
-        }
-        else if(cmd == "login"){
+           }
+          else if(cmd == "login"){
             string nc = readLine("Enter national code: ");
             string pw = readLine("Enter password: ");
             userService.login(nc, pw);
-        }
+            }
         else if(cmd == "logout"){ userService.logout(); }
 
         else if(cmd == "list_branches"){userService.listBranches(branches); }
@@ -145,29 +120,29 @@ int main(){
         // account requests
         else if(cmd == "request_account"){
             if(args.size() < 2){ cout<< "Usage: request_account <branch_id>\n"; continue; }
-            int bid; try{ bid = stoi(args[1]); } catch(...){cout<< "Error: Invalid branch ID.\n"; continue; }
+            int bid; try{ bid = stoi(args[1]);} catch(...){cout<< "Error: Invalid branch ID.\n"; continue; }
             userService.requestAccount(bid, branches);
         }
         else if(cmd == "my_requests"){userService.myRequests(); }
-        else if(cmd == "cancel_request") {
+         else if(cmd == "cancel_request") {
             if(args.size() < 2){cout<< "Usage: cancel_request <request_id>\n"; continue; }
-            int rid; try{rid = stoi(args[1]); } catch(...){cout<< "Error: Invalid request ID.\n"; continue; }
-            userService.cancelRequest(rid);
-        }
-        else if(cmd == "activate_account"){
+              int rid; try{rid = stoi(args[1]);} catch(...){cout<< "Error: Invalid request ID.\n"; continue; }
+              userService.cancelRequest(rid);
+         }
+          else if(cmd == "activate_account"){
             if(args.size() < 2){cout<< "Usage: activate_account <request_id>\n"; continue; }
-            int rid; try{rid= stoi(args[1]); } catch(...){cout<< "Error: Invalid request ID.\n"; continue; }
+            int rid; try{rid= stoi(args[1]);} catch(...){cout<< "Error: Invalid request ID.\n"; continue; }
             string pw= readLine("Enter account password: ");
             userService.activateAccount(rid, pw);
-        }
+           } 
 
         // bank accounts
-        else if (cmd == "my_accounts"){ userService.myAccounts(); }
-        else if (cmd == "delete_my_account"){
-            string acc = args.size() >= 2 ? stripDashes(args[1]) : stripDashes(readLine("Enter account number: "));
-            string pw  = readLine("Enter account password: ");
+           else if(cmd == "my_accounts"){userService.myAccounts();}
+            else if(cmd == "delete_my_account"){
+            string acc = args.size() >= 2 ? stripDashes(args[1]):stripDashes(readLine("Enter account number: "));
+            string pw = readLine("Enter account password: ");
             userService.deleteMyAccount(acc, pw);
-        }
+           }
 
         // transactions
         else if(cmd == "deposit_to"){
@@ -177,39 +152,39 @@ int main(){
             else if(args.size() == 2){acc = stripDashes(args[1]); try{ amount = stod(readLine("Enter amount: ")); } catch (...) {cout<< "Error: Invalid amount.\n"; continue; } }
             else{acc = stripDashes(readLine("Enter account number: ")); try{ amount = stod(readLine("Enter amount: ")); } catch (...) {cout<< "Error: Invalid amount.\n"; continue; } }
             userService.depositTo(acc, amount);
-        }
-        else if(cmd == "withdraw_from"){
-            string acc; double amount;
-            if(args.size() >= 3){ acc = stripDashes(args[1]); try{ amount = stod(args[2]); } catch(...) { cout<< "Error: Invalid amount.\n"; continue; } }
-            else if(args.size() == 2){ acc = stripDashes(args[1]); try{amount = stod(readLine("Enter amount: ")); } catch(...) { cout<< "Error: Invalid amount.\n"; continue; } }
-            else{ acc = stripDashes(readLine("Enter account number: ")); try{amount = stod(readLine("Enter amount: ")); } catch(...) { cout<< "Error: Invalid amount.\n"; continue; } }
-            string pw = readLine("Enter account password: ");
+            }
+             else if(cmd == "withdraw_from"){
+               string acc; double amount;
+                if(args.size() >= 3){ acc = stripDashes(args[1]); try{ amount = stod(args[2]); } catch(...) { cout<< "Error: Invalid amount.\n"; continue; } }
+                 else if(args.size() == 2){ acc = stripDashes(args[1]); try{amount = stod(readLine("Enter amount: ")); } catch(...) { cout<< "Error: Invalid amount.\n"; continue; } }
+                else{ acc = stripDashes(readLine("Enter account number: ")); try{amount = stod(readLine("Enter amount: ")); } catch(...) { cout<< "Error: Invalid amount.\n"; continue; } }
+              string pw = readLine("Enter account password: ");
             userService.withdrawFrom(acc, amount, pw);
-        }
+          }
         else if(cmd == "send_money"){
-            string frm, to; double amount;
-            if(args.size() >= 4) { frm = stripDashes(args[1]); to = stripDashes(args[2]); try { amount = stod(args[3]); } catch (...) { cout << "Error: Invalid amount.\n"; continue; } }
-            else{ frm = stripDashes(readLine("Enter source account: ")); to = stripDashes(readLine("Enter destination account: ")); try { amount = stod(readLine("Enter amount: ")); } catch (...) { cout << "Error: Invalid amount.\n"; continue; } }
-            string pw = readLine("Enter account password: ");
-            userService.sendMoney(frm, to, amount, pw);
-        }
-        else if (cmd == "balance_inquiry") {
-            string acc = args.size() >= 2 ? stripDashes(args[1]) : stripDashes(readLine("Enter account number: "));
+              string frm, to; double amount;
+                if(args.size() >= 4) { frm = stripDashes(args[1]); to = stripDashes(args[2]); try { amount = stod(args[3]); } catch (...) { cout << "Error: Invalid amount.\n"; continue; } }
+                else{ frm = stripDashes(readLine("Enter source account: ")); to = stripDashes(readLine("Enter destination account: ")); try { amount = stod(readLine("Enter amount: ")); } catch (...) { cout << "Error: Invalid amount.\n"; continue; } }
+                  string pw = readLine("Enter account password: ");
+                      userService.sendMoney(frm, to, amount, pw);
+            }
+        else if(cmd == "balance_inquiry"){
+            string acc= args.size() >= 2 ? stripDashes(args[1]): stripDashes(readLine("Enter account number: "));
             userService.balanceInquiry(acc);
         }
         //---for phase3
         
-        else if(cmd == "request_OTP"){
+          else if(cmd == "request_OTP"){
             if(args.size() < 2) { cout<< "Usage: request_OTP <account_number>" << endl; continue; }
             userService.requestOTP(stripDashes(args[1]));
-        }
-        else if(cmd == "online_payment"){
-            if(args.size() < 4) {cout<< "Usage: online_payment <from> <to> <amount>" << endl; continue; }
-            string frm = stripDashes(args[1]), to = stripDashes(args[2]);
-            double amount;
-            try{ amount = stod(args[3]); } catch(...){cout<< "Error: Invalid amount." << endl; continue; }
-            string otp = readLine("Enter OTP: ");
-            userService.onlinePayment(frm, to, amount, otp);
+            }
+             else if(cmd == "online_payment"){
+               if(args.size() < 4) {cout<< "Usage: online_payment <from> <to> <amount>" << endl; continue; }
+                string frm = stripDashes(args[1]), to = stripDashes(args[2]);
+                 double amount;
+            try{amount = stod(args[3]); } catch(...){cout<< "Error: Invalid amount." << endl; continue; }
+              string otp = readLine("Enter OTP: ");
+                   userService.onlinePayment(frm, to, amount, otp);
         }
  
         else if(cmd == "show_iban"){
@@ -217,13 +192,13 @@ int main(){
             userService.showIBAN(stripDashes(args[1]));
         }
         else if(cmd == "paya_transfer"){
-            if (args.size() < 4){cout<< "Usage: paya_transfer <from> <dest_iban> <amount>" << endl; continue; }
-            string frm  = stripDashes(args[1]);
-            string iban = args[2];
-            double amount;
+              if(args.size() < 4){cout<< "Usage: paya_transfer <from> <dest_iban> <amount>" << endl; continue; }
+                string frm  = stripDashes(args[1]);
+                 string iban = args[2];
+               double amount;
             try{amount = stod(args[3]); } catch(...){cout<< "Error: Invalid amount." << endl; continue; }
-            string pw = readLine("Enter account password: ");
-            userService.payaTransfer(frm, iban, amount, pw);
+              string pw = readLine("Enter account password: ");
+                  userService.payaTransfer(frm, iban, amount, pw);
         }
 
         // user management
@@ -232,8 +207,8 @@ int main(){
             userService.deleteMyUser(pw);
         }
 
-        else if (isInvalidCmd(cmd)) { cout << "Error: Invalid command." << endl; }
-        else                        { cout << "Error: Invalid command." << endl; }
-    }
+        else if(isInvalidCmd(cmd)){cout<< "Error: Invalid command." << endl; }
+        else{ cout << "Error: Invalid command." << endl; }
+                 }
     return 0;
 }
