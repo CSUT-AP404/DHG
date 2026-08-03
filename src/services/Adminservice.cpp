@@ -162,3 +162,15 @@ dst->balance += p->amount;
     Storage::savePayaRequests(paya_requests);
     cout<< "Paya approved. Transaction ID: " << next_transaction_id << endl;
 }
+
+void AdminService::rejectPaya(int paya_id){
+    PayaRequest* p=findPaya(paya_id);
+    if(!p){cout<< "Error: Request not found."      << endl; return; }
+    if(p->status != "PENDING"){cout<< "Error: Request is not pending." << endl; return; }
+    for(auto& a:accounts)
+        if(a.number == p->from_account){a.balance += p->amount; break; }
+     p->status="REJECTED";
+      Storage::saveAccounts(accounts);
+      Storage::savePayaRequests(paya_requests);
+            cout<< "Paya rejected. Amount returned to source account." << endl;
+}
