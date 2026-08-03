@@ -1,4 +1,6 @@
 #include"models/account.h"
+#include"utils/Idgenerator.h"
+
 using namespace std;
 
 // phase 2 constructor
@@ -9,7 +11,10 @@ Account::Account(string number,string owner_national_code,int branch_id,string p
       password_hash(password_hash),
       balance(0.0),
       is_active(true)
-{}
+{
+        iban = IdGenerator::generate_IBAN(number);
+
+}
 
 // Phase 1 constructor 
 Account::Account(string number, int branch_id,string password_hash)
@@ -23,7 +28,9 @@ json Account::toJson() const {
         {"branch_id", branch_id},
         {"balance", balance},
         {"is_active", is_active},
-        {"password_hash", password_hash}
+        {"password_hash", password_hash},
+         {"iban",iban}
+
     };
 }
 
@@ -34,8 +41,10 @@ Account Account::fromJson(const json& j) {
         j.at("branch_id").get<int>(),
         j.at("password_hash").get<string>()
     );
-    acc.balance = j.value("balance", 0.0);
-    acc.is_active = j.value("is_active", true);
+    acc.balance= j.value("balance", 0.0);
+    acc.is_active= j.value("is_active", true);
+    acc.iban= j.value("iban", IdGenerator::generate_IBAN(acc.number));
+
     return acc;
 }
 
@@ -57,7 +66,7 @@ json AccountRequest::toJson() const {
         {"branch_id",branch_id},
         {"status",status},
         {"date", date},
-        {"reason",        reason}
+        {"reason", reason}
     };
 }
  
