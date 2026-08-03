@@ -1,23 +1,26 @@
-#include "storage/storage.h"
-#include "models/account.h"
-#include "models/branch.h"
-#include "models/Transaction.h"
-#include "models/user.h"
-#include "models/Feesettings.h"
-#include "json.hpp"
+#include"storage/storage.h"
+#include"models/account.h"
+#include"models/branch.h"
+#include"models/Transaction.h"
+#include"models/user.h"
+#include"models/Feesettings.h"
+#include"json.hpp"
+#include"vector"
 
-#include <fstream>
-#include <string>
+#include<fstream>
+#include<string>
 
+using namespace std;
 using json=nlohmann::json;
 
-const std::string ACCOUNTS_PATH= "data/accounts.json";
-const std::string BRANCHES_PATH= "data/branches.json";
-const std::string TRANSACTIONS_PATH="data/transactions.json";
-const std::string USERS_PATH= "data/users.json";
-const std::string FEES_PATH="data/fees.json";
+const string ACCOUNTS_PATH= "data/accounts.json";
+const string BRANCHES_PATH= "data/branches.json";
+const string TRANSACTIONS_PATH="data/transactions.json";
+const string USERS_PATH= "data/users.json";
+const string FEES_PATH="data/fees.json";
+const string REQUESTS_PATH="data/requests.json";
 
-void Storage::saveAccounts(const std::vector<Account>&accounts){
+void Storage::saveAccounts(const vector<Account>&accounts){
     json j=json::array();
     for(const auto&acc:accounts)j.push_back(acc.toJson());
     std::ofstream file(ACCOUNTS_PATH);
@@ -26,8 +29,8 @@ void Storage::saveAccounts(const std::vector<Account>&accounts){
     file.close();
    }
 
- std::vector<Account> Storage::loadAccounts(){
-    std::vector<Account>accounts;
+   vector<Account> Storage::loadAccounts(){
+    vector<Account>accounts;
     std::ifstream file(ACCOUNTS_PATH);
     if(!file.is_open())return accounts;
     json j;
@@ -37,7 +40,7 @@ void Storage::saveAccounts(const std::vector<Account>&accounts){
     return accounts;
 }
 
-void Storage::saveBranches(const std::vector<Branch>&branches){
+void Storage::saveBranches(const vector<Branch>&branches){
     json j=json::array();
     for(const auto&b:branches)j.push_back(b.toJson());
     std::ofstream file(BRANCHES_PATH);
@@ -47,7 +50,7 @@ void Storage::saveBranches(const std::vector<Branch>&branches){
 }
 
 std::vector<Branch> Storage::loadBranches(){
-    std::vector<Branch>branches;
+    vector<Branch>branches;
     std::ifstream file(BRANCHES_PATH);
     if(!file.is_open())return branches;
     json j;
@@ -55,8 +58,8 @@ std::vector<Branch> Storage::loadBranches(){
     for(const auto&item:j)branches.push_back(Branch::fromJson(item));
     file.close();
     return branches;
-}
-void Storage::saveTransactions(const std::vector<Transaction>&transactions){
+   }
+void Storage::saveTransactions(const vector<Transaction>&transactions){
     json j=json::array();
     for(const auto&t:transactions)j.push_back(t.toJson());
     std::ofstream file(TRANSACTIONS_PATH);
@@ -66,7 +69,7 @@ void Storage::saveTransactions(const std::vector<Transaction>&transactions){
   }
 
 std::vector<Transaction> Storage::loadTransactions(){
-    std::vector<Transaction>transactions;
+    vector<Transaction>transactions;
     std::ifstream file(TRANSACTIONS_PATH);
     if(!file.is_open())return transactions;
     json j;
@@ -75,7 +78,7 @@ std::vector<Transaction> Storage::loadTransactions(){
     file.close();
     return transactions;
 }
-void Storage::saveUsers(const std::vector<User>& users){
+void Storage::saveUsers(const vector<User>& users){
     json j=json::array();
     for(const auto& u:users)j.push_back(u.toJson());
     std::ofstream file(USERS_PATH);
@@ -85,7 +88,7 @@ void Storage::saveUsers(const std::vector<User>& users){
 }
 
 std::vector<User> Storage::loadUsers(){
-    std::vector<User>users;
+    vector<User>users;
     std::ifstream file(USERS_PATH);
     if(!file.is_open())return users;
     json j;
@@ -110,3 +113,20 @@ FeeSettings Storage::loadFeeSettings(){
     file.close();
     return FeeSettings::fromJson(j);
 }
+
+void Storage::saveRequests(const vector<AccountRequest>& requests){
+    json j =json::array();
+    for(const auto& r:requests) j.push_back(r.toJson());
+    std::ofstream f(REQUESTS_PATH);
+    if(f.is_open()) f<<j.dump(4);
+}
+ 
+std::vector<AccountRequest> Storage::loadRequests(){
+    vector<AccountRequest> v;
+    std::ifstream f(REQUESTS_PATH);
+    if(!f.is_open()) return v;
+    json j; f>>j;
+    for(const auto& item:j) v.push_back(AccountRequest::fromJson(item));
+    return v;
+}
+ 

@@ -8,19 +8,28 @@
 #include "../models/user.h"            
 #include "../models/Feesettings.h"     
 
+using namespace std;
+
 class Storage{
 public:
-    static void saveAccounts(const std::vector<Account>& accounts);
-    static std::vector<Account> loadAccounts();
-    static void saveBranches(const std::vector<Branch>& branches);
-    static std::vector<Branch> loadBranches();
-    static void saveTransactions(const std::vector<Transaction>& transactions);
-    static std::vector<Transaction> loadTransactions();
+    static void saveAccounts(const vector<Account>& accounts);
+    static vector<Account> loadAccounts();
 
-    static void saveUsers(const std::vector<User>& users);          
-    static std::vector<User> loadUsers();                           
+    static void saveBranches(const vector<Branch>& branches);
+    static vector<Branch> loadBranches();
+
+    static void saveTransactions(const vector<Transaction>& transactions);
+    static vector<Transaction> loadTransactions();
+
+    static void saveUsers(const vector<User>& users);          
+    static vector<User> loadUsers();  
+
     static void saveFeeSettings(const FeeSettings& fees);           
-    static FeeSettings loadFeeSettings();                           
+    static FeeSettings loadFeeSettings();
+    
+    static void saveRequests(const vector<AccountRequest>& requests);
+    static vector<AccountRequest> loadRequests();
+
 };
 
 #endif

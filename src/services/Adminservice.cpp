@@ -1,19 +1,120 @@
-#include "services/Adminservice.h"
-
-AdminService::AdminService(){
-    fee_settings = Storage::loadFeeSettings();
+#include"services/Adminservice.h"
+#include<iostream>
+#include<ctime>
+#include<iomanip>
+ 
+using namespace std;
+ 
+static string now_str() {
+    time_t now = time(0); tm* t = localtime(&now);
+    char buf[20]; strftime(buf, 20, "%Y-%m-%d %H:%M:%S", t);
+    return string(buf);
+}
+ static string today_str(){
+    time_t now = time(0); 
+    tm* t = localtime(&now);
+    char buf[11]; 
+    strftime(buf, 11, "%Y-%m-%d", t);
+    return string(buf);
 }
 
+AdminService::AdminService(vector<AccountRequest>& requests, vector<Account>& accounts, vector<Branch>&  branches)
+    :requests(requests), accounts(accounts), branches(branches)
+{
+    fee_settings = Storage::loadFeeSettings();
+}
+ 
+AccountRequest* AdminService::findRequest(int id){
+    for(auto& r:requests) if(r.id == id) return &r;
+    return nullptr;
+}
+Branch* AdminService::findBranch(int id){
+    for(auto& b:branches) if(b.id == id) return &b;
+    return nullptr;
+}
+ 
 void AdminService::setTransferFee(double amount){
     fee_settings.transfer_fee = amount;
     Storage::saveFeeSettings(fee_settings);
 }
 
 void AdminService::setBalanceInquiryFee(double amount){
+    fee_settings.balance_inquiry_fee= amount;
+    Storage::saveFeeSettings(fee_settings);
+}
+//---------------------------
+void AdminService::branchDashboard(int branch_id){
+    Branch* b= findBranch(branch_id);
+    if(!b){cout<< "Error: Branch not found." << endl; return; }
+ 
+    int active = 0;
+    int pending = 0;
+    int rejected = 0;
+    string today = today_str();
+ 
+    for(const auto& a:accounts)
+        if(a.branch_id == branch_id && a.is_active) active++;
+ 
+    for(const auto& r:requests) {
+        if(r.branch_id != branch_id) continue;
+        if(r.status == "PENDING") pending++;
+        if(r.status == "REJECTED" && r.date.size() >= 10 && r.date.substr(0,10) == today)
+            rejected++;
+    }
+ 
+    cout<< "Branch: "           << b->name << endl;
+    cout<< "Active accounts : " << active  << endl;
+    cout<< "Pending requests: " << pending << endl;
+    cout<< "Rejected (today): " << rejected << endl;
+}
+ 
+
+void AdminService::listRequests(int branch_id){
+    Branch* b= findBranch(branch_id);
+    if(!b){cout<< "Error: Branch not found." << endl; return; }
+ 
+    bool found= false;
+    for(const auto& r : requests){
+        if(r.branch_id == branch_id && r.status == "PENDING") {
+            cout<< r.id
+                 << " | User: "   << r.national_code
+                 << " | Branch: " << r.branch_id
+                 << " | "         << r.date
+                 << " | PENDING"  << endl;
+            found = true;
+        }
+    }
+    if(!found) cout<< "No pending requests for this branch." << endl;
+}
+
+void AdminService::approveRequest(int request_id){
+    AccountRequest* r = findRequest(request_id);
+    if(!r){cout<< "Error: Request not found."     << endl; return; }
+    if(r->status != "PENDING"){ cout << "Error: Request is not pending." << endl; return; }
+    r->status= "APPROVED";
+    r->date= now_str();
+    Storage::saveRequests(requests);
+    cout<< "Request " << request_id << " approved. Waiting for user activation." << endl;
+}
+void AdminService::rejectRequest(int request_id, const string& reason){
+    AccountRequest* r = findRequest(request_id);
+    if(!r){ cout << "Error: Request not found."     << endl; return; }
+    if(r->status != "PENDING") { cout << "Error: Request is not pending." << endl; return; }
+    r->status= "REJECTED";
+    r->reason= reason;
+    r->date= now_str();
+    Storage::saveRequests(requests);
+    cout<< "Request " << request_id << " rejected." << endl;
+}
+
+void AdminService::setTransferFee(double amount){
+    fee_settings.transfer_fee = amount;
+    Storage::saveFeeSettings(fee_settings);
+} 
+void AdminService::setBalanceInquiryFee(double amount){
     fee_settings.balance_inquiry_fee = amount;
     Storage::saveFeeSettings(fee_settings);
 }
-
-FeeSettings AdminService::showFees() const{
+FeeSettings AdminService::showFees()const{
     return fee_settings;
 }
