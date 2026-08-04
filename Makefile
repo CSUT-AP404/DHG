@@ -1,7 +1,7 @@
 CXX      = g++
 CXXFLAGS = -std=c++17 -Wall -I include
 
-# ── shared source files (used by both targets) ─────────────────
+# Shared source files (account.cpp contains Account and AccountRequest)
 SHARED_SRC = \
 	src/models/account.cpp \
 	src/models/branch.cpp \
@@ -12,20 +12,20 @@ SHARED_SRC = \
 	src/utils/Hash.cpp \
 	src/utils/Idgenerator.cpp
 
-# ── admin ──────────────────────────────────────────────────────
+# Admin executable sources
 ADMIN_SRC = \
 	admin.cpp \
 	src/services/Adminservice.cpp \
 	src/services/Bankservice.cpp \
 	$(SHARED_SRC)
 
-# ── user ───────────────────────────────────────────────────────
+# User executable sources
 USER_SRC = \
 	user.cpp \
 	src/services/userservice.cpp \
 	$(SHARED_SRC)
 
-# ── targets ────────────────────────────────────────────────────
+# Build targets
 .PHONY: all admin user clean
 
 all: admin user
@@ -39,5 +39,5 @@ user: $(USER_SRC)
 	@echo "==> user.exe built successfully"
 
 clean:
-	del /Q admin.exe user.exe 2>nul || true
+	rm -f admin.exe user.exe
 	@echo "==> cleaned"

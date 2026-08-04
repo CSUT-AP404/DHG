@@ -7,10 +7,10 @@
 #include "services/Bankservice.h"
 #include "services/Adminservice.h"
 #include "models/Feesettings.h"
+#include "storage/storage.h"
 
 using namespace std;
 
-// ---- tokenizer: splits on spaces, collapses quoted strings ----
 static vector<string> tokenize(const string& line) {
     vector<string> tokens;
     string cur;
@@ -35,7 +35,7 @@ static string trim(const string& s) {
     return s.substr(a, b - a + 1);
 }
 
-// ---- read a single password line (printed prompt, then read) ----
+
 static string readPassword(const string& prompt = "Enter password: ") {
     cout << prompt;
     string pw;
@@ -43,7 +43,7 @@ static string readPassword(const string& prompt = "Enter password: ") {
     return pw;
 }
 
-// ---- print help ----
+
 static void printHelp() {
     cout <<
         "\n--- Branch Management ---\n"
@@ -69,17 +69,30 @@ static void printHelp() {
         "  set_transfer_fee        <amount>\n"
         "  set_balance_inquiry_fee <amount>\n"
         "  show_fees\n"
+        "\n--- Rankings (Phase 3) ---\n"
+        "  show_rankings\n"
         "\n  help | exit\n\n";
 }
 
-// =============================================================
+
 int main() {
     cout << fixed << setprecision(2);
 
     // Services load their own data from JSON in their constructors
-    BankService  bank;
-    AdminService admin;
-
+    BankService bank;
+   vector<AccountRequest> requests = Storage::loadRequests();
+   vector<User> users = Storage::loadUsers();
+   vector<PayaRequest> paya_requests = Storage::loadPayaRequests();
+   
+   AdminService admin(
+    users,
+    requests,
+    bank.getAccounts(),
+    bank.getBranches(),
+    paya_requests,
+    bank.getTransactions(),
+    bank.getNextTransactionId()
+);
     cout << "=== Bank Administration System ===\n"
          << "Type 'help' for a list of commands.\n\n";
 
@@ -115,6 +128,21 @@ int main() {
         }
         else if (cmd == "list_branches") {
             bank.list_branches();
+        }
+        else if (cmd == "approve_request") {
+            if (args.size() < 2) {
+                cout << "Usage: approve_request <request_id>\n";
+                continue;
+            }
+            int request_id;
+            try {
+                request_id = stoi(args[1]);
+            }
+            catch (...) {
+                cout<< "Error: Invalid request ID.\n";
+                continue;
+            }
+            admin.approveRequest(request_id);
         }
 
         // ── account management ────────────────────────────────
@@ -244,6 +272,9 @@ int main() {
             FeeSettings fees = admin.showFees();
             cout << "Transfer fee:         " << fees.transfer_fee        << "\n";
             cout << "Balance inquiry fee:  " << fees.balance_inquiry_fee << "\n";
+        }
+        else if (cmd == "show_rankings") {
+            admin.showRankings();
         }
 
         // ── unknown command ───────────────────────────────────

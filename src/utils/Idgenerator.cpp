@@ -44,3 +44,23 @@ std::string IdGenerator::generate_AccountNumber(int branch_id,int seq){
 
     return bank+"-"+p1+"-"+p2+"-"+p3;
 }
+//------phase3
+
+string IdGenerator::generate_IBAN(const string& account_number){
+    string clean; for(char c:account_number) if(c!='-') clean+=c;
+    string bban= string(6, '0') + clean;
+
+    string mod_input= bban + "182700";
+    long long remainder = 0;
+    for(char c:mod_input){
+        remainder = remainder * 10 + (c - '0');
+        remainder %= 97;
+    }
+
+    int check=98 - (int)remainder;
+
+    ostringstream raw;
+    raw<< "IR" << setw(2) << setfill('0') << check << bban;
+    string iban=raw.str();
+    return iban;
+}

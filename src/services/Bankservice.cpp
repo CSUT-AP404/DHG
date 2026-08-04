@@ -20,6 +20,7 @@ static string get_current_time(){
     strftime(buffer,20,"%Y-%m-%d %H:%M:%S",ltm);
     return string(buffer);
 }
+ 
 
 BankService::BankService(){
     cout<<fixed<<setprecision(2);
@@ -47,8 +48,20 @@ BankService::BankService(){
         if(t.id>next_transaction_id)
             next_transaction_id=t.id;
 }
+vector<Branch>& BankService::getBranches() {
+    return branches;
+}
 
 
+vector<Account>& BankService::getAccounts() {
+    return accounts;
+}
+vector<Transaction>& BankService::getTransactions(){
+    return transactions;
+}
+int& BankService::getNextTransactionId() {
+    return next_transaction_id;
+}
 
 void BankService::saveAll(){
     Storage::saveBranches(branches);

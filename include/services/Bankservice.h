@@ -28,6 +28,11 @@ private:
 
 public:
     BankService();
+    vector<Branch>& getBranches();
+    vector<Account>& getAccounts();
+    vector<Transaction>& getTransactions();
+    int& getNextTransactionId();
+
     void create_branch(string name);
     void list_branches();
 
