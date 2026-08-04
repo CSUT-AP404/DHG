@@ -18,6 +18,7 @@ public:
     std::string password_hash,
     bool is_admin=false,
     int score=0);
+    std::string getLevel() const;
     json toJson()const;
     static User fromJson(const json& j);
 };

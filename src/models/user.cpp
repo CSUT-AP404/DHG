@@ -11,6 +11,12 @@ User::User(
       is_admin(is_admin),
       score(score)
 {}
+std::string User::getLevel() const {
+    if(score < 5) return "Bronze";
+    if(score < 10) return "Silver";
+    if(score < 15) return "Gold";
+    return "Diamond";
+}
 
 json User::toJson() const {
     return json{
