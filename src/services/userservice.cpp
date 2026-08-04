@@ -1,8 +1,11 @@
-#include "services/userservice.h"
-#include <iostream>
-#include <sstream>
-#include <iomanip>
-#include <ctime>
+#include"services/userservice.h"
+#include<iostream>
+#include<sstream>
+#include<iomanip>
+#include<ctime>
+#include<cstdlib>
+#include<fstream>
+ 
 
 using namespace std;
 
@@ -19,12 +22,11 @@ static string formatAccountNumber(const string& num){
     return num.substr(0,4)+"-"+num.substr(4,4)+"-"+num.substr(8,4)+"-"+num.substr(12,4);
 }
 
-static string stripSpaces(const string& s) {
-    string r; for (char c : s) if (c != ' ') r += c; return r;
+static string stripSpaces(const string& s){
+    string r; for(char c:s) if(c != ' ') r += c; return r;
 }
  
-static string generateOTPCode() {
-    // seed with time + account chars to reduce collision chance
+static string generateOTPCode(){
     srand((unsigned int)time(0));
     int n = rand() % 900000 + 100000;
     return to_string(n);
@@ -202,10 +204,9 @@ void UserService::activateAccount(int request_id, const string& acc_password){
     if(!current_user){cout<< "Error: No user logged in." << endl; return; }
     AccountRequest* r= findRequest(request_id);
     if(!r){ cout<< "Error: Request not found."              << endl; return; }
-    if(r->national_code != current_user->national_code){ cout << "Error: Request does not belong to user." << endl; return; }
-    if(r->status != "APPROVED"){cout<< "Error: Request is not approved."        << endl; return; }
+      if(r->national_code != current_user->national_code){ cout << "Error: Request does not belong to user." << endl; return; }
+       if(r->status != "APPROVED"){cout<< "Error: Request is not approved."        << endl; return; }
  
-    // generate unique account number
     next_account_seq= IdGenerator::generate_AccountSeq(next_account_seq);
     string accNum;
     do{
@@ -213,9 +214,7 @@ void UserService::activateAccount(int request_id, const string& acc_password){
     } while(findAccount(accNum) != nullptr);
  
     accounts.push_back(Account(accNum, current_user->national_code,r->branch_id, Hash::generate_Password(acc_password)));
- 
-    // mark request as done so it no longer blocks a new request in this branch
-    r->status= "ACTIVATED";
+     r->status= "ACTIVATED";
     r->date=get_current_time();
  
     cout<< "Account activated. Number: " << formatAccountNumber(accNum) << endl;
@@ -350,16 +349,13 @@ void UserService::requestOTP(const string& acc_number){
     if(!acc){ cout<< "Error: Account not found."    << endl; return; }
     if(acc->owner_national_code != current_user->national_code){cout<< "Error: Account does not belong to user." << endl; return; }
  
-    // If a valid OTP already exists for this account, return the same one
     OTP* existing=findOTP(acc_number);
     if(existing && !existing->isExpired()) {
         cout<< "OTP: " << existing->code << endl;
         cout<< "expires in " << existing->secondsLeft() << " seconds" << endl;
         return;
     }
- 
-    // Remove expired OTP for this account if any
-    if(existing){
+     if(existing){
         vector<OTP> rem;
         for(const auto& o : otps)
             if(o.account_number != acc_number) rem.push_back(o);
@@ -426,13 +422,11 @@ void UserService::payaTransfer(const string& from_account,const string& destinat
     if(src->owner_national_code != current_user->national_code){cout<< "Error: Account does not belong to user." << endl; return; }
     if(!Hash::isPasswordCorrect(acc_password, src->password_hash)){cout<< "Error: Wrong account password."   << endl; return; }
  
-    // Validate destination IBAN exists in our system
     Account* dst= findByIBAN(destination_iban);
     if(!dst){cout<< "Error: Invalid destination IBAN" << endl; return; }
  
     if(amount > src->balance){cout<< "Error: Insufficient funds" << endl; return; }
  
-    // Deduct immediately — returned to src if admin rejects
     src->balance -= amount;
  
     paya_requests.push_back(PayaRequest(next_paya_id,from_account,destination_iban,amount));
@@ -465,3 +459,41 @@ void UserService::deleteMyUser(const string& user_password){
     cout<< "User deleted." << endl;
     saveAll();
 }
+
+
+void UserService::exportHistory(const string& account_number){
+    if(current_user == nullptr){cout<< "Error: No user logged in." << endl; return; }
+ 
+    Account* acc = findAccount(account_number);
+    if(acc == nullptr){cout<< "Error: Account not found."<< endl; return; }
+     if(acc->owner_national_code != current_user->national_code){cout<< "Error: Account does not belong to user." << endl; return; }
+ 
+      string formatted = account_number;
+       if(account_number.size() == 16 && account_number.find('-') == string::npos)
+        formatted= account_number.substr(0,4)+"-"+account_number.substr(4,4)+"-"+account_number.substr(8,4)+"-"+account_number.substr(12,4);
+ 
+    string filename= "history_" + formatted + ".csv";
+ 
+    ofstream file(filename);
+    if(!file.is_open()){cout<< "Error: Could not create file." << endl; return; }
+ 
+    file<< "id,timestamp,type,amount,balance_after,from,to" << endl;
+ 
+    for(const auto& t:transactions){
+        if(t.from_acc != account_number && t.to_acc != account_number) continue;
+         string sign;
+        if(t.type == "DEPOSIT")
+            sign= "+";
+        else if(t.type == "WITHDRAWAL")
+            sign = "-";
+          else if(t.type == "TRANSFER" || t.type == "ONLINE_PAYMENT" || t.type == "PAYA")
+            sign= (t.from_acc == account_number) ? "-" : "+";
+ 
+        file<< t.id << ","<< t.date << ","<< t.type << ","<< sign << fixed << setprecision(2) << t.amount << ","
+        << fixed << setprecision(2) << t.balance_after << ","<< t.from_acc << ","<< t.to_acc<< endl;
+    }
+ 
+    file.close();
+    cout << "History exported to " << filename << endl;
+}
+ 
