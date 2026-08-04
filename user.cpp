@@ -13,17 +13,17 @@
 using namespace std;
 
 static string trim(const string& s){
-    size_t a = s.find_first_not_of(" \t\r\n");
+    size_t a= s.find_first_not_of(" \t\r\n");
     if(a == string::npos) return "";
-    size_t b = s.find_last_not_of(" \t\r\n");
+    size_t b= s.find_last_not_of(" \t\r\n");
     return s.substr(a, b - a + 1);
 }
 
 static vector<string> tokenize(const string& line){
     vector<string> tokens; string cur; bool inQuote = false;
     for(char c:line){
-        if(c == '"'){inQuote = !inQuote; }
-        else if(c == ' ' && !inQuote){if(!cur.empty()) {tokens.push_back(cur); cur.clear(); } }
+        if(c == '"'){inQuote = !inQuote;}
+        else if(c == ' ' && !inQuote){if(!cur.empty()){tokens.push_back(cur); cur.clear(); } }
         else{cur += c; }
     }
     if (!cur.empty()) tokens.push_back(cur);
@@ -89,7 +89,6 @@ int main(){
     next_account_seq,next_transaction_id,next_request_id,next_paya_id);
  ;
 
-    cout << "=== Bank User System ===\nType 'help' for a list of commands.\n\n";
 
     string line;
     while(true){
@@ -200,12 +199,16 @@ int main(){
               string pw = readLine("Enter account password: ");
                   userService.payaTransfer(frm, iban, amount, pw);
         }
-
-        // user management
-        else if (cmd == "delete_my_user") {
+        
+ 
+        else if(cmd == "export_history"){
+            if(args.size() < 2){ cout<< "Usage: export_history <account_number>" << endl; continue;}
+            userService.exportHistory(stripDashes(args[1]));
+             }
+          else if(cmd == "delete_my_user"){
             string pw = readLine("Enter your user password: ");
             userService.deleteMyUser(pw);
-        }
+                   }
 
         else if(isInvalidCmd(cmd)){cout<< "Error: Invalid command." << endl; }
         else{ cout << "Error: Invalid command." << endl; }

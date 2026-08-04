@@ -61,10 +61,12 @@ User* UserService::findUser(const string& national_code){
         if(u.national_code == national_code) return &u;
     return nullptr;
 }
-
 Account* UserService::findAccount(const string& account_number){
-    for(auto& a:accounts)
-        if(a.number == account_number) return &a;
+    string needle; for(char c:account_number) if(c!='-') needle+=c;
+    for(auto& a:accounts){
+        string stored; for(char c:a.number) if(c!='-') stored+=c;
+        if(stored == needle) return &a;
+    }
     return nullptr;
 }
 AccountRequest* UserService::findRequest(int id){
