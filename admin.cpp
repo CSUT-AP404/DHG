@@ -7,10 +7,10 @@
 #include "services/Bankservice.h"
 #include "services/Adminservice.h"
 #include "models/Feesettings.h"
+#include "storage/storage.h"
 
 using namespace std;
 
-// ---- tokenizer: splits on spaces, collapses quoted strings ----
 static vector<string> tokenize(const string& line) {
     vector<string> tokens;
     string cur;
@@ -35,7 +35,7 @@ static string trim(const string& s) {
     return s.substr(a, b - a + 1);
 }
 
-// ---- read a single password line (printed prompt, then read) ----
+
 static string readPassword(const string& prompt = "Enter password: ") {
     cout << prompt;
     string pw;
@@ -43,7 +43,7 @@ static string readPassword(const string& prompt = "Enter password: ") {
     return pw;
 }
 
-// ---- print help ----
+
 static void printHelp() {
     cout <<
         "\n--- Branch Management ---\n"
@@ -72,13 +72,14 @@ static void printHelp() {
         "\n  help | exit\n\n";
 }
 
-// =============================================================
+
 int main() {
     cout << fixed << setprecision(2);
 
     // Services load their own data from JSON in their constructors
-    BankService  bank;
-    AdminService admin;
+    BankService bank;
+    vector<AccountRequest> requests = Storage::loadRequests();
+    AdminService admin(requests, bank.getAccounts(), bank.getBranches());
 
     cout << "=== Bank Administration System ===\n"
          << "Type 'help' for a list of commands.\n\n";

@@ -106,15 +106,6 @@ void AdminService::rejectRequest(int request_id, const string& reason){
     Storage::saveRequests(requests);
     cout<< "Request " << request_id << " rejected." << endl;
 }
-
-void AdminService::setTransferFee(double amount){
-    fee_settings.transfer_fee = amount;
-    Storage::saveFeeSettings(fee_settings);
-} 
-void AdminService::setBalanceInquiryFee(double amount){
-    fee_settings.balance_inquiry_fee = amount;
-    Storage::saveFeeSettings(fee_settings);
-}
 FeeSettings AdminService::showFees()const{
     return fee_settings;
 }

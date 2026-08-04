@@ -28,6 +28,9 @@ private:
 
 public:
     BankService();
+    vector<Branch>& getBranches();
+    vector<Account>& getAccounts();
+
     void create_branch(string name);
     void list_branches();
 

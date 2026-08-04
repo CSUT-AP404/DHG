@@ -1,18 +1,19 @@
 #include"models/account.h"
 using namespace std;
 // phase 2 constructor
-Account::Account(string number,string owner_national_code,int branch_id,string password_hash)
+Account::Account(string number, string owner_national_code,
+                 int branch_id, string password_hash)
     : number(number),
       owner_national_code(owner_national_code),
       branch_id(branch_id),
-      password_hash(password_hash),
       balance(0.0),
-      is_active(true)
+      is_active(true),
+      password_hash(password_hash)
 {}
 
-// Phase 1 constructor 
-Account::Account(string number, int branch_id,string password_hash)
-    : Account(number, "admin", branch_id, password_hash)  
+// Phase 1 constructor
+Account::Account(string number, int branch_id, string password_hash)
+    : Account(number, "admin", branch_id, password_hash)
 {}
 
 json Account::toJson() const {
