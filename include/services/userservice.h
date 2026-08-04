@@ -65,6 +65,7 @@ public:
     void activateAccount(int request_id, const string& account_password);
     
     void myAccounts();
+    void myRank();
     void deleteMyAccount(const string& account_number, const string& account_password);
 
     // money

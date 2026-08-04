@@ -235,6 +235,33 @@ void UserService::myAccounts(){
     }
 }
 
+void UserService::myRank() {
+    if(current_user == nullptr) {
+        cout << "Error: No user logged in." << endl;
+        return;
+    }
+
+    int rank = 1;
+bool currentUserSeen = false;
+
+for(const auto& user : users) {
+    if(user.national_code == current_user->national_code) {
+        currentUserSeen = true;
+        continue;
+    }
+
+    if(user.score > current_user->score) {
+        rank++;
+    } else if(user.score == current_user->score && !currentUserSeen) {
+        rank++;
+    }
+}
+
+    cout << "Rank : " << rank << endl;
+    cout << "Score: " << current_user->score << endl;
+    cout << "Level: " << current_user->getLevel() << endl;
+}
+
 void UserService::deleteMyAccount(const string& account_number, const string& account_password){
     if(current_user == nullptr){ cout << "Error: No user logged in." << endl; return; }
     Account* acc= findAccount(account_number);

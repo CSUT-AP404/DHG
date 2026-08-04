@@ -54,6 +54,7 @@ static void printHelp(){
 
         << "\n--- My Accounts ---\n"
         << "  my_accounts\n"
+        << "  my_rank\n"
         << "  delete_my_account <account_number>\n"
 
         << "\n--- Financial Operations ---\n"
@@ -182,6 +183,7 @@ int main(){
             string pw = readLine("Enter account password: ");
             userService.deleteMyAccount(acc, pw);
            }
+           else if(cmd == "my_rank"){userService.myRank();}
 
         // transactions
         else if(cmd == "deposit_to"){
