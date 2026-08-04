@@ -78,9 +78,17 @@ int main() {
 
     // Services load their own data from JSON in their constructors
     BankService bank;
-    vector<AccountRequest> requests = Storage::loadRequests();
-    AdminService admin(requests, bank.getAccounts(), bank.getBranches());
-
+   vector<AccountRequest> requests = Storage::loadRequests();
+   vector<PayaRequest> paya_requests = Storage::loadPayaRequests();
+   
+   AdminService admin(
+    requests,
+    bank.getAccounts(),
+    bank.getBranches(),
+    paya_requests,
+    bank.getTransactions(),
+    bank.getNextTransactionId()
+);
     cout << "=== Bank Administration System ===\n"
          << "Type 'help' for a list of commands.\n\n";
 

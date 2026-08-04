@@ -32,8 +32,6 @@ all: admin user
 
 admin: $(ADMIN_SRC)
 	$(CXX) $(CXXFLAGS) $(ADMIN_SRC) -o admin.exe
-
-user: $(USER_SRC)
 	@echo "==> admin.exe built successfully"
 
 user: $(USER_SRC)
@@ -41,6 +39,5 @@ user: $(USER_SRC)
 	@echo "==> user.exe built successfully"
 
 clean:
-	del /Q admin.exe user.exe 2>nul || true
+	rm -f admin.exe user.exe
 	@echo "==> cleaned"
-

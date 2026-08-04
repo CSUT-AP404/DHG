@@ -56,6 +56,12 @@ vector<Branch>& BankService::getBranches() {
 vector<Account>& BankService::getAccounts() {
     return accounts;
 }
+vector<Transaction>& BankService::getTransactions(){
+    return transactions;
+}
+int& BankService::getNextTransactionId() {
+    return next_transaction_id;
+}
 
 void BankService::saveAll(){
     Storage::saveBranches(branches);
