@@ -38,6 +38,43 @@ static string readLine(const string& prompt){
     cout<< prompt; string s; getline(cin, s); return trim(s);
 }
 
+static void printHelp(){
+    cout
+        << "\n--- User & Session ---\n"
+        << "  signup\n"
+        << "  login\n"
+        << "  logout\n"
+
+        << "\n--- Branches & Account Requests ---\n"
+        << "  list_branches\n"
+        << "  request_account <branch_id>\n"
+        << "  my_requests\n"
+        << "  cancel_request <request_id>\n"
+        << "  activate_account <request_id>\n"
+
+        << "\n--- My Accounts ---\n"
+        << "  my_accounts\n"
+        << "  delete_my_account <account_number>\n"
+
+        << "\n--- Financial Operations ---\n"
+        << "  deposit_to <account_number> <amount>\n"
+        << "  withdraw_from <account_number> <amount>\n"
+        << "  send_money <from_account> <to_account> <amount>\n"
+        << "  balance_inquiry <account_number>\n"
+
+        << "\n--- Phase 3 Operations ---\n"
+        << "  request_OTP <account_number>\n"
+        << "  online_payment <from_account> <to_account> <amount>\n"
+        << "  show_iban <account_number>\n"
+        << "  paya_transfer <from_account> <destination_iban> <amount>\n"
+        << "  export_history <account_number>\n"
+
+        << "\n--- User Management ---\n"
+        << "  delete_my_user\n"
+
+        << "\n  help | exit\n\n";
+}
+
 
 static const vector<string> INVALID_CMDS ={
     "create_branch","list_accounts","create_account","close_account",
@@ -101,6 +138,9 @@ int main(){
         const string& cmd = args[0];
 
          if(cmd == "exit" || cmd == "quit"){cout<< "Goodbye.\n"; break; }
+         else if(cmd == "help"){
+            printHelp();
+        }
       
           else if (cmd == "signup"){
             string nc = readLine("Enter national code: ");
