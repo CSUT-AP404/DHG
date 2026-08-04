@@ -2,6 +2,7 @@
 #include<iostream>
 #include<ctime>
 #include<iomanip>
+#include<algorithm>
  
 using namespace std;
  
@@ -23,9 +24,11 @@ static string stripSpaces(const string& s){
 }
  
 
-AdminService::AdminService(vector<AccountRequest>& requests,vector<Account>&  accounts,vector<Branch>&   branches,
-    vector<PayaRequest>& paya_requests,vector<Transaction>&  transactions,int& next_transaction_id)
-    : requests(requests), accounts(accounts), branches(branches),
+AdminService::AdminService(vector<User>& users, vector<AccountRequest>& requests,
+    vector<Account>& accounts, vector<Branch>& branches,
+    vector<PayaRequest>& paya_requests, vector<Transaction>& transactions,
+    int& next_transaction_id)
+    : users(users), requests(requests), accounts(accounts), branches(branches),
       paya_requests(paya_requests), transactions(transactions),
       next_transaction_id(next_transaction_id)
 {
@@ -64,6 +67,27 @@ void AdminService::setBalanceInquiryFee(double amount){
 }
 FeeSettings AdminService::showFees()const{
     return fee_settings;
+}
+void AdminService::showRankings() const {
+    if(users.empty()) {
+        cout << "No users available." << endl;
+        return;
+    }
+
+    vector<User> rankings = users;
+
+    stable_sort(rankings.begin(), rankings.end(),
+        [](const User& first, const User& second) {
+            return first.score > second.score;
+        });
+
+    for(size_t i = 0; i < rankings.size(); i++) {
+        cout << i + 1
+             << " | " << rankings[i].national_code
+             << " | Score: " << rankings[i].score
+             << " | Level: " << rankings[i].getLevel()
+             << endl;
+    }
 }
 
 //---------------------------

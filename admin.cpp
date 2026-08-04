@@ -69,6 +69,8 @@ static void printHelp() {
         "  set_transfer_fee        <amount>\n"
         "  set_balance_inquiry_fee <amount>\n"
         "  show_fees\n"
+        "\n--- Rankings (Phase 3) ---\n"
+        "  show_rankings\n"
         "\n  help | exit\n\n";
 }
 
@@ -79,9 +81,11 @@ int main() {
     // Services load their own data from JSON in their constructors
     BankService bank;
    vector<AccountRequest> requests = Storage::loadRequests();
+   vector<User> users = Storage::loadUsers();
    vector<PayaRequest> paya_requests = Storage::loadPayaRequests();
    
    AdminService admin(
+    users,
     requests,
     bank.getAccounts(),
     bank.getBranches(),
@@ -124,6 +128,21 @@ int main() {
         }
         else if (cmd == "list_branches") {
             bank.list_branches();
+        }
+        else if (cmd == "approve_request") {
+            if (args.size() < 2) {
+                cout << "Usage: approve_request <request_id>\n";
+                continue;
+            }
+            int request_id;
+            try {
+                request_id = stoi(args[1]);
+            }
+            catch (...) {
+                cout<< "Error: Invalid request ID.\n";
+                continue;
+            }
+            admin.approveRequest(request_id);
         }
 
         // ── account management ────────────────────────────────
@@ -253,6 +272,9 @@ int main() {
             FeeSettings fees = admin.showFees();
             cout << "Transfer fee:         " << fees.transfer_fee        << "\n";
             cout << "Balance inquiry fee:  " << fees.balance_inquiry_fee << "\n";
+        }
+        else if (cmd == "show_rankings") {
+            admin.showRankings();
         }
 
         // ── unknown command ───────────────────────────────────

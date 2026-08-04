@@ -5,14 +5,17 @@
 #include <vector>
 #include "models/Feesettings.h"
 #include "models/account.h"
+#include "models/user.h"
 #include "models/branch.h"
 #include "models/Transaction.h"
 #include "storage/storage.h"
+
 using namespace std;
 
 class AdminService{
 private:
     FeeSettings fee_settings;
+    vector<User>& users;
     vector<AccountRequest>& requests;
     vector<Account>&  accounts;
     vector<Branch>&   branches;
@@ -26,13 +29,14 @@ private:
     Account*  findByIBAN(const string& iban);
  
 public:
-    AdminService(vector<AccountRequest>& requests,vector<Account>& accounts,vector<Branch>&  branches,
-vector<PayaRequest>&  paya_requests,vector<Transaction>&  transactions,int& next_transaction_id);
-  
+   AdminService(vector<User>& users, vector<AccountRequest>& requests, vector<Account>& accounts,
+vector<Branch>& branches, vector<PayaRequest>& paya_requests,
+vector<Transaction>& transactions, int& next_transaction_id);
 
     void setTransferFee(double amount);
     void setBalanceInquiryFee(double amount);
     FeeSettings showFees() const;
+    void showRankings() const;
 
     void branchDashboard(int branch_id);
     void listRequests(int branch_id);
