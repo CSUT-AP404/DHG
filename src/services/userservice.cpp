@@ -218,6 +218,7 @@ void UserService::activateAccount(int request_id, const string& acc_password){
     accounts.push_back(Account(accNum, current_user->national_code,r->branch_id, Hash::generate_Password(acc_password)));
      r->status= "ACTIVATED";
     r->date=get_current_time();
+    current_user->changeScore(3);
  
     cout<< "Account activated. Number: " << formatAccountNumber(accNum) << endl;
     saveAll();
@@ -249,6 +250,7 @@ void UserService::deleteMyAccount(const string& account_number, const string& ac
     vector<Account> remaining;
     for(auto& a:accounts) if(a.number != account_number) remaining.push_back(a);
     accounts= remaining;
+    current_user->changeScore(-2);
 
     cout<< "Account deleted." << endl;
     saveAll();
@@ -265,6 +267,8 @@ void UserService::depositTo(const string& account_number, double amount){
     next_transaction_id++;
     Transaction t(next_transaction_id, "DEPOSIT", "", account_number, amount, get_current_time(), acc->balance);
     transactions.push_back(t);
+    if(current_user != nullptr) {
+    current_user->changeScore(1);}
 
     cout<< "Transaction ID: " << next_transaction_id << endl;
     cout<< "New balance: " << fixed << setprecision(2) << acc->balance << endl;
@@ -288,6 +292,7 @@ void UserService::withdrawFrom(const string& account_number, double amount, cons
     next_transaction_id++;
     Transaction t(next_transaction_id, "WITHDRAWAL", account_number, "", amount, get_current_time(), acc->balance);
     transactions.push_back(t);
+    current_user->changeScore(1);
 
     cout<< "Transaction ID: " << next_transaction_id << endl;
     cout<< "New balance: " << fixed << setprecision(2) << acc->balance << endl;
@@ -319,6 +324,7 @@ void UserService::sendMoney(const string& from, const string& to, double amount,
     next_transaction_id++;
     Transaction t(next_transaction_id, "TRANSFER", from, to, amount, get_current_time(), fromAcc->balance);
     transactions.push_back(t);
+    current_user->changeScore(2);
 
     cout<< "Transaction ID: " << next_transaction_id << endl;
     cout<< "Transfer fee: " << fixed << setprecision(2) << fee << endl;
@@ -339,6 +345,7 @@ void UserService::balanceInquiry(const string& account_number){
     if(fee> acc->balance){cout<< "Error: Insufficient funds." << endl; return; }
 
     acc->balance -= fee;
+    current_user->changeScore(1);
     cout<< "Balance inquiry fee: " << fixed << setprecision(2) << fee << endl;
     cout<< "Balance: " << fixed << setprecision(2) << acc->balance << endl;
     saveAll();
@@ -451,6 +458,7 @@ void UserService::deleteMyUser(const string& user_password){
             cout<< "Error: User has accounts." << endl; return;
         }
     }
+    current_user->changeScore(-3);
 
     string code=current_user->national_code;
     vector<User> remaining;

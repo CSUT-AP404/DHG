@@ -17,6 +17,9 @@ std::string User::getLevel() const {
     if(score < 15) return "Gold";
     return "Diamond";
 }
+void User::changeScore(int amount) {
+    score += amount;
+}
 
 json User::toJson() const {
     return json{

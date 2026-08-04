@@ -19,6 +19,7 @@ public:
     bool is_admin=false,
     int score=0);
     std::string getLevel() const;
+    void changeScore(int amount);
     json toJson()const;
     static User fromJson(const json& j);
 };
