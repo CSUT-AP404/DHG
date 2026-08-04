@@ -178,3 +178,7 @@ void AdminService::rejectPaya(int paya_id){
       Storage::savePayaRequests(paya_requests);
             cout<< "Paya rejected. Amount returned to source account." << endl;
 }
+
+FeeSettings AdminService::showFees() const {
+    return fee_settings;
+}

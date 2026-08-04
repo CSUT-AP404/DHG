@@ -48,8 +48,14 @@ BankService::BankService(){
         if(t.id>next_transaction_id)
             next_transaction_id=t.id;
 }
+vector<Branch>& BankService::getBranches() {
+    return branches;
+}
 
 
+vector<Account>& BankService::getAccounts() {
+    return accounts;
+}
 
 void BankService::saveAll(){
     Storage::saveBranches(branches);

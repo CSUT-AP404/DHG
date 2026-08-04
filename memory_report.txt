@@ -1,0 +1,51 @@
+========================================================
+  Memory Usage Report — Phase 2 (Bank System user.exe)
+========================================================
+Measurement tool:
+  Python: resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+  Equivalent C++ command (Linux):
+    /usr/bin/time -v ./user < big_01_signup_open_accounts.in > out.txt
+  Equivalent C++ command (Windows PowerShell):
+    $p = Start-Process -FilePath ".\user.exe" `
+         -RedirectStandardInput "big_01_signup_open_accounts.in" `
+         -RedirectStandardOutput "out_01.txt" `
+         -NoNewWindow -PassThru
+    Wait-Process -Id $p.Id
+    $p.Refresh()
+    [math]::Round($p.PeakWorkingSet64 / 1MB, 2)
+
+--------------------------------------------------------
+Test Results:
+--------------------------------------------------------
+
+Test 01: big_01_signup_open_accounts.in
+  Input lines  : 65,000
+  Output lines : 30,000
+  Description  : 5,000 users x signup+login+3 accounts+logout
+  Peak RAM     : 28.81 MB
+
+Test 02: big_02_public_deposits.in
+  Input lines  : 38,000
+  Output lines : 42,000
+  Description  : 2,000 users x 2 accounts + 4 rounds of deposits to all
+  Peak RAM     : 33.66 MB
+
+Test 03: big_03_transfers_balance_withdrawals.in
+  Input lines  : 26,400
+  Output lines : 21,600
+  Description  : 1,200 users, transfers + balance inquiry + withdrawal
+  Peak RAM     : 33.66 MB
+
+Test 04: big_04_error_paths.in
+  Input lines  : 14,400
+  Output lines : 8,400
+  Description  : 600 users, wrong passwords, missing accounts, invalid cmds
+  Peak RAM     : 33.66 MB
+
+Test 05: big_05_delete_cleanup.in
+  Input lines  : 31,500
+  Output lines : 18,000
+  Description  : 1,500 users, failed deletes (positive balance), then cleanup
+  Peak RAM     : 33.66 MB
+
+--------------------------------------------------------

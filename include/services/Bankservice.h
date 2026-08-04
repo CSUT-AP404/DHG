@@ -4,9 +4,9 @@
 #include <string>
 #include <vector>
 
-#include "models/branch.h"
-#include "models/account.h"
-#include "models/Transaction.h"
+#include "../models/branch.h"
+#include "../models/account.h"
+#include "../models/Transaction.h"
 
 using namespace std;
 
@@ -28,6 +28,9 @@ private:
 
 public:
     BankService();
+    vector<Branch>& getBranches();
+    vector<Account>& getAccounts();
+
     void create_branch(string name);
     void list_branches();
 
