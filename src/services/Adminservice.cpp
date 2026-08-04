@@ -133,17 +133,21 @@ void AdminService::rejectRequest(int request_id, const string& reason){
 
 void AdminService::listPayaRequests(){
     if(paya_requests.empty()){cout<< "No paya requests." << endl; return; }
-    for(const auto& p:paya_requests) {
-        cout<< "Request ID: "       << p.id               << endl;
-        cout<< "Source Account: "   << p.from_account     << endl;
-        cout<< "Destination IBAN: " << p.destination_iban << endl;
+    for(const auto& p:paya_requests){
+        string display_status = p.status;
+          if (p.status== "PENDING")   display_status = "Pending";
+           else if(p.status== "COMPLETED") display_status = "Completed";
+             else if(p.status== "REJECTED")  display_status = "Rejected";
+ 
+        cout<< "Source Account: "<< p.from_account << endl;
+        cout<< "Request ID: "<< p.id<< endl;
+        cout<< "Destination IBAN: "<< p.destination_iban << endl;
         cout<< "Amount: " << fixed << setprecision(2) << p.amount << endl;
-        cout<< "Status: "           << p.status           << endl;
+        cout<< "Status: " << display_status<< endl;
         cout<< endl;
     }
 }
-
-
+ 
 void AdminService::approvePaya(int paya_id){
     PayaRequest* p = findPaya(paya_id);
     if(!p){cout<< "Error: Request not found."      << endl; return; }
