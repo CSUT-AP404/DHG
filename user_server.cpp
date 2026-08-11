@@ -730,5 +730,64 @@ int main(){
         res.status=200;
         res.set_content(ok("Rank retrieved.",data),"application/json");
     });
+ // ── GET /accounts/{account_number}/statement ──────────────────────────────
+    
+    svr.Get(R"(/accounts/([^/]+)/statement)",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        string acc=stripD(req.matches[1]);
+        string fmt="json";
+        if(req.has_param("format")) fmt=req.get_param_value("format");
+
+        // validate account & ownership
+        Account* found=nullptr;
+        for(auto& a:g_accounts) if(stripD(a.number)==acc){found=&a;break;}
+        if(!found){
+            res.status=404;
+            res.set_content(err(404,"ACCOUNT_NOT_FOUND","Error: Account not found."),
+                            "application/json"); return;
+        }
+        if(found->owner_national_code!=nc){
+            res.status=403;
+            res.set_content(err(403,"ACCOUNT_ACCESS_DENIED","Error: Account does not belong to user."),
+                            "application/json"); return;
+        }
+        if(fmt!="json"&&fmt!="csv"){
+            res.status=422;
+            res.set_content(err(422,"UNSUPPORTED_FORMAT","Error: Unsupported format."),
+                            "application/json"); return;
+        }
+
+        // collect transactions
+        vector<Transaction> txns;
+        for(const auto& t:g_transactions)
+            if(stripD(t.from_acc)==acc||stripD(t.to_acc)==acc) txns.push_back(t);
+
+        if(fmt=="json"){
+            json arr=json::array();
+            for(const auto& t:txns){
+                json item;
+                item["transaction_id"]=t.id; item["timestamp"]=t.date; item["type"]=t.type;
+                item["amount"]=t.amount; item["balance_after"]=t.balance_after;
+                item["from_account"]=t.from_acc.empty()?json(nullptr):json(t.from_acc);
+                item["to_account"]  =t.to_acc.empty()  ?json(nullptr):json(t.to_acc);
+                arr.push_back(item);
+            }
+            json data; data["account_number"]=found->number; data["transactions"]=arr;
+            res.status=200;
+            res.set_content(ok("Statement retrieved.",data),"application/json");
+        }else{
+            // CSV — sent through HTTP, client saves locally
+            ostringstream csv;
+            csv<<"id,timestamp,type,amount,balance_after,from,to\n";
+            for(const auto& t:txns)
+                csv<<t.id<<","<<t.date<<","<<t.type<<","
+                   <<fixed<<setprecision(2)<<t.amount<<","
+                   <<t.balance_after<<","<<t.from_acc<<","<<t.to_acc<<"\n";
+            string fname="history_"+found->number+".csv";
+            res.status=200;
+            res.set_header("Content-Disposition","attachment; filename=\""+fname+"\"");
+            res.set_content(csv.str(),"text/csv");
+        }
+    });
 
 }
