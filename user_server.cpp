@@ -531,6 +531,128 @@ int main(){
             res.set_content(ok("Withdrawal successful.",data),"application/json");
         }
     });
+  // ── POST /transfers/card-to-card ──────────────────────────────────────────
+    svr.Post("/transfers/card-to-card",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        json body; if(!parseBody(req,res,body)) return;
+        if(!body.contains("from_account")||!body.contains("to_account")||
+           !body.contains("amount")||!body.contains("account_password")){
+            res.status=400;
+            res.set_content(err(400,"INVALID_REQUEST","Error: Missing fields."),
+                            "application/json"); return;
+        }
+        string frm=stripD(body["from_account"].get<string>());
+        string to =stripD(body["to_account"].get<string>());
+        double amt=body["amount"].get<double>();
+        string pw =body["account_password"].get<string>();
+        Cap cap;
+        g_svc->loginDirect(nc);
+        g_svc->sendMoney(frm,to,amt,pw);
+        string out=cap.get();
+        g_svc->logout();
+        if(out.find("Error:")!=string::npos){
+            auto[st,code]=mapErr(out);
+            res.status=st;
+            res.set_content(err(st,code,out),"application/json");
+        }else{
+            int tid=parseTxnId(out);
+            double bal=parseNewBalance(out);
+            double fee=0.0;
+            auto fp=out.find("Transfer fee: ");
+            if(fp!=string::npos){ try{ fee=stod(out.substr(fp+14)); }catch(...){} }
+            json data;
+            data["transaction_id"]=tid; data["amount"]=amt;
+            data["fee"]=fee; data["new_balance"]=bal;
+            res.status=200;
+            res.set_content(ok("Transfer successful.",data),"application/json");
+        }
+    });
 
+    // ── POST /accounts/{account_number}/balance-inquiries ─────────────────────
+    svr.Post(R"(/accounts/([^/]+)/balance-inquiries)",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        string acc=stripD(req.matches[1]);
+        Cap cap;
+        g_svc->loginDirect(nc);
+        g_svc->balanceInquiry(acc);
+        string out=cap.get();
+        g_svc->logout();
+        if(out.find("Error:")!=string::npos){
+            auto[st,code]=mapErr(out);
+            res.status=st;
+            res.set_content(err(st,code,out),"application/json");
+        }else{
+            double fee=0.0,bal=0.0;
+            auto fp=out.find("Balance inquiry fee: ");
+            if(fp!=string::npos){ try{ fee=stod(out.substr(fp+21)); }catch(...){} }
+            auto bp=out.find("Balance: ");
+            if(bp!=string::npos){ try{ bal=stod(out.substr(bp+9)); }catch(...){} }
+            json data; data["balance_inquiry_fee"]=fee; data["balance"]=bal;
+            res.status=200;
+            res.set_content(ok("Balance retrieved.",data),"application/json");
+        }
+    });
+
+    // ── POST /auth/otp ────────────────────────────────────────────────────────
+    svr.Post("/auth/otp",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        json body; if(!parseBody(req,res,body)) return;
+        if(!body.contains("account_number")||!body["account_number"].is_string()){
+            res.status=400;
+            res.set_content(err(400,"INVALID_REQUEST","Error: Missing account_number."),
+                            "application/json"); return;
+        }
+        string acc=stripD(body["account_number"].get<string>());
+        Cap cap;
+        g_svc->loginDirect(nc);
+        g_svc->requestOTP(acc);
+        string out=cap.get();
+        g_svc->logout();
+        if(out.find("Error:")!=string::npos){
+            auto[st,code]=mapErr(out);
+            res.status=st;
+            res.set_content(err(st,code,out),"application/json");
+        }else{
+            string otp_code=parseOTP(out);
+            int exp_sec=parseOTPExpiry(out);
+            json data;
+            data["account_number"]=body["account_number"].get<string>();
+            data["otp"]=otp_code;
+            data["expires_in_seconds"]=exp_sec;
+            res.status=200;
+            res.set_content(ok("OTP generated.",data),"application/json");
+        }
+    });
+
+    // ── POST /payments/online ─────────────────────────────────────────────────
+    svr.Post("/payments/online",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        json body; if(!parseBody(req,res,body)) return;
+        if(!body.contains("from_account")||!body.contains("to_account")||
+           !body.contains("amount")||!body.contains("otp")){
+            res.status=400;
+            res.set_content(err(400,"INVALID_REQUEST","Error: Missing fields."),
+                            "application/json"); return;
+        }
+        string frm=stripD(body["from_account"].get<string>());
+        string to =stripD(body["to_account"].get<string>());
+        double amt=body["amount"].get<double>();
+        string otp=body["otp"].get<string>();
+        Cap cap;
+        g_svc->loginDirect(nc);
+        g_svc->onlinePayment(frm,to,amt,otp);
+        string out=cap.get();
+        g_svc->logout();
+        if(out.find("Error:")!=string::npos){
+            auto[st,code]=mapErr(out);
+            res.status=st;
+            res.set_content(err(st,code,out),"application/json");
+        }else{
+            int tid=parseTxnId(out); double bal=parseNewBalance(out);
+            json data; data["transaction_id"]=tid; data["amount"]=amt; data["new_balance"]=bal;
+            res.status=200;
+            res.set_content(ok("Payment successful.",data),"application/json");
+        }
+    });
 
 }
