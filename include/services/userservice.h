@@ -83,6 +83,7 @@ public:
     void exportHistory(const string& account_number);
     
     void deleteMyUser(const string& user_password);
+    void loginDirect(const string& national_code);
 };
 
 #endif
