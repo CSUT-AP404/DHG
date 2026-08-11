@@ -271,4 +271,84 @@ int main(){
             res.set_content(ok("User created.",data),"application/json");
         }
     });
+
+
+
+     svr.Post("/auth/login",[](const httplib::Request& req,httplib::Response& res){
+        json body; if(!parseBody(req,res,body)) return;
+        if(!body.contains("national_code")||!body.contains("password")||
+           !body["national_code"].is_string()||!body["password"].is_string()){
+            res.status=400;
+            res.set_content(err(400,"INVALID_REQUEST","Error: Missing or invalid fields."),
+                            "application/json"); return;
+        }
+        string nc=body["national_code"].get<string>();
+        string pw=body["password"].get<string>();
+        Cap cap; g_svc->login(nc,pw); string out=cap.get();
+        if(out.find("Error:")!=string::npos){
+            res.status=401;
+            res.set_content(err(401,"INVALID_CREDENTIALS","Error: Invalid credentials."),
+                            "application/json");
+        }else{
+            g_svc->logout(); // reset internal CLI state; token manages session
+            string token=createSession(nc);
+            json data; data["token"]=token; data["token_type"]="Bearer";
+            res.status=200;
+            res.set_content(ok("Logged in.",data),"application/json");
+        }
+    });
+
+    // ── DELETE /auth/session ──────────────────────────────────────────────────
+    svr.Delete("/auth/session",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        destroySession(extractToken(req));
+        res.status=200;
+        res.set_content(ok("Logged out.",nullptr),"application/json");
+    });
+
+    // ── GET /branches ─────────────────────────────────────────────────────────
+    // Public — no auth required
+    svr.Get("/branches",[](const httplib::Request&,httplib::Response& res){
+        vector<Branch> branches=Storage::loadBranches();
+        json arr=json::array();
+        for(const auto& b:branches){
+            json item; item["branch_id"]=b.id; item["name"]=b.name;
+            arr.push_back(item);
+        }
+        string msg=arr.empty()?"No branches available.":"Branches retrieved.";
+        res.status=200;
+        res.set_content(ok(msg,arr),"application/json");
+    });
+
+    // ── POST /accounts/requests ───────────────────────────────────────────────
+    svr.Post("/accounts/requests",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        json body; if(!parseBody(req,res,body)) return;
+        if(!body.contains("branch_id")||!body["branch_id"].is_number_integer()){
+            res.status=400;
+            res.set_content(err(400,"INVALID_REQUEST","Error: Missing or invalid branch_id."),
+                            "application/json"); return;
+        }
+        int bid=body["branch_id"].get<int>();
+        // reload branches so new ones from admin are visible
+        vector<Branch> branches=Storage::loadBranches();
+        int old_req_id=g_req_id;
+        Cap cap;
+        g_svc->loginDirect(nc);
+        g_svc->requestAccount(bid,branches);
+        string out=cap.get();
+        g_svc->logout();
+        if(out.find("Error:")!=string::npos){
+            auto[st,code]=mapErr(out);
+            res.status=st;
+            res.set_content(err(st,code,out),"application/json");
+        }else{
+            json data;
+            data["request_id"]=old_req_id;
+            data["branch_id"]=bid;
+            data["status"]="PENDING";
+            res.status=200;
+            res.set_content(ok("Request submitted.",data),"application/json");
+        }
+    });
 }
