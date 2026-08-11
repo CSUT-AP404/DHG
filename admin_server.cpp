@@ -1,7 +1,3 @@
-//  admin_server.cpp  —  Phase 4 Admin HTTP Server
-//  Port: 47001
-//  All business logic lives in AdminService + BankService.
-//  This file only handles HTTP parsing and JSON I/O.
 
 #include <iostream>
 #include <string>
