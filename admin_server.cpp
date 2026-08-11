@@ -307,4 +307,129 @@ int main (){
         res.status = 200;
         res.set_content(ok("Accounts retrieved.", arr), "application/json");
     });
+    
+    // POST /admin/accounts  (create account directly)
+    svr.Post("/admin/accounts", [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        json body;
+        if (!parseBody(req, res, body)) return;
+        if (!body.contains("branch_id") || !body.contains("owner_national_code") ||
+            !body.contains("account_password")) {
+            res.status = 400;
+            res.set_content(err(400, "INVALID_REQUEST", "Error: Missing required fields."),
+                            "application/json");
+            return;
+        }
+        int    bid  = body["branch_id"].get<int>();
+        string nc   = body["owner_national_code"].get<string>();
+        string pw   = body["account_password"].get<string>();
+
+        // Validate branch exists
+        bool branch_ok = false;
+        for (const auto& b : g_branches) if (b.id == bid) { branch_ok = true; break; }
+        if (!branch_ok) {
+            res.status = 404;
+            res.set_content(err(404, "BRANCH_NOT_FOUND", "Error: Branch not found."),
+                            "application/json");
+            return;
+        }
+        // Validate user exists
+        bool user_ok = false;
+        for (const auto& u : g_users) if (u.national_code == nc) { user_ok = true; break; }
+        if (!user_ok) {
+            res.status = 404;
+            res.set_content(err(404, "USER_NOT_FOUND", "Error: User not found."),
+                            "application/json");
+            return;
+        }
+        // Check conflict
+        for (const auto& r : g_requests)
+            if (r.national_code == nc && r.branch_id == bid &&
+                (r.status == "PENDING" || r.status == "APPROVED")) {
+                res.status = 409;
+                res.set_content(err(409, "ACCOUNT_CONFLICT",
+                    "Error: User already has a pending or active account in this branch."),
+                    "application/json");
+                return;
+            }
+        for (const auto& a : g_accounts)
+            if (a.owner_national_code == nc && a.branch_id == bid) {
+                res.status = 409;
+                res.set_content(err(409, "ACCOUNT_CONFLICT",
+                    "Error: User already has an account in this branch."),
+                    "application/json");
+                return;
+            }
+
+        // Generate account number
+        int next_seq = 0;
+        for (const auto& a : g_accounts) {
+            const string& num = a.number;
+            if (num.size() >= 4) {
+                try { int s = stoi(num.substr(num.size()-4)); if (s > next_seq) next_seq = s; }
+                catch (...) {}
+            }
+        }
+        next_seq = IdGenerator::generate_AccountSeq(next_seq);
+        string acc_num;
+        do { acc_num = IdGenerator::generate_AccountNumber(bid, next_seq); }
+        while ([&]() {
+            for (const auto& a : g_accounts) if (a.number == acc_num) return true;
+            return false;
+        }());
+
+        Account acc(acc_num, nc, bid, Hash::generate_Password(pw));
+        g_accounts.push_back(acc);
+        Storage::saveAccounts(g_accounts);
+
+        json data;
+        data["account_number"]      = acc_num;
+        data["branch_id"]           = bid;
+        data["owner_national_code"] = nc;
+        data["iban"]                = acc.iban;
+        data["balance"]             = 0.0;
+        data["status"]              = "ACTIVE";
+        res.status = 200;
+        res.set_content(ok("Account created.", data), "application/json");
+    });
+
+    // PATCH /admin/accounts/{account_number}/status
+    svr.Patch(R"(/admin/accounts/([^/]+)/status)",
+              [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        string acc_num = req.matches[1];
+        json body;
+        if (!parseBody(req, res, body)) return;
+        if (!body.contains("status")) {
+            res.status = 400;
+            res.set_content(err(400, "INVALID_REQUEST", "Error: Missing status field."),
+                            "application/json");
+            return;
+        }
+        string new_status = body["status"].get<string>();
+        if (new_status != "ACTIVE" && new_status != "CLOSED") {
+            res.status = 422;
+            res.set_content(err(422, "INVALID_ACCOUNT_STATUS",
+                "Error: Status must be ACTIVE or CLOSED."), "application/json");
+            return;
+        }
+
+        Account* acc = nullptr;
+        for (auto& a : g_accounts) if (a.number == acc_num) { acc = &a; break; }
+        if (!acc) {
+            res.status = 404;
+            res.set_content(err(404, "ACCOUNT_NOT_FOUND", "Error: Account not found."),
+                            "application/json");
+            return;
+        }
+        acc->is_active = (new_status == "ACTIVE");
+        Storage::saveAccounts(g_accounts);
+
+        json data;
+        data["account_number"] = acc_num;
+        data["status"]         = new_status;
+        res.status = 200;
+        res.set_content(ok("Account status updated.", data), "application/json");
+    });
+
 }
