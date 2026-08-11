@@ -678,5 +678,114 @@ int main (){
         res.status = 200;
         res.set_content(ok("Transactions retrieved.", arr), "application/json");
     });
+    
+    //  ACCOUNT-OPENING REQUESTS
+
+    // GET /admin/branches/{branch_id}/account-requests
+    svr.Get(R"(/admin/branches/(\d+)/account-requests)",
+            [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        int bid = stoi(req.matches[1]);
+
+        bool branch_ok = false;
+        for (const auto& b : g_branches) if (b.id == bid) { branch_ok = true; break; }
+        if (!branch_ok) {
+            res.status = 404;
+            res.set_content(err(404, "BRANCH_NOT_FOUND", "Error: Branch not found."),
+                            "application/json");
+            return;
+        }
+
+        json arr = json::array();
+        for (const auto& r : g_requests) {
+            if (r.branch_id != bid || r.status != "PENDING") continue;
+            json item;
+            item["request_id"]    = r.id;
+            item["national_code"] = r.national_code;
+            item["branch_id"]     = r.branch_id;
+            item["timestamp"]     = r.date;
+            item["status"]        = r.status;
+            arr.push_back(item);
+        }
+        string msg = arr.empty() ? "No pending requests for this branch."
+                                 : "Account requests retrieved.";
+        res.status = 200;
+        res.set_content(ok(msg, arr), "application/json");
+    });
+
+    // POST /admin/account-requests/{request_id}/approve
+    svr.Post(R"(/admin/account-requests/(\d+)/approve)",
+             [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        int rid = stoi(req.matches[1]);
+
+        AccountRequest* r = nullptr;
+        for (auto& rq : g_requests) if (rq.id == rid) { r = &rq; break; }
+        if (!r) {
+            res.status = 404;
+            res.set_content(err(404, "REQUEST_NOT_FOUND", "Error: Request not found."),
+                            "application/json");
+            return;
+        }
+        if (r->status != "PENDING") {
+            res.status = 422;
+            res.set_content(err(422, "REQUEST_NOT_PENDING", "Error: Request is not pending."),
+                            "application/json");
+            return;
+        }
+        r->status = "APPROVED";
+        r->date   = now_str();
+        Storage::saveRequests(g_requests);
+
+        json data;
+        data["request_id"] = rid;
+        data["status"]     = "APPROVED";
+        res.status = 200;
+        res.set_content(ok("Request approved. Waiting for user activation.", data),
+                        "application/json");
+    });
+
+    // POST /admin/account-requests/{request_id}/reject
+    svr.Post(R"(/admin/account-requests/(\d+)/reject)",
+             [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        int rid = stoi(req.matches[1]);
+        json body;
+        if (!parseBody(req, res, body)) return;
+        if (!body.contains("reason")) {
+            res.status = 400;
+            res.set_content(err(400, "INVALID_REQUEST", "Error: Missing rejection reason."),
+                            "application/json");
+            return;
+        }
+        string reason = body["reason"].get<string>();
+
+        AccountRequest* r = nullptr;
+        for (auto& rq : g_requests) if (rq.id == rid) { r = &rq; break; }
+        if (!r) {
+            res.status = 404;
+            res.set_content(err(404, "REQUEST_NOT_FOUND", "Error: Request not found."),
+                            "application/json");
+            return;
+        }
+        if (r->status != "PENDING") {
+            res.status = 422;
+            res.set_content(err(422, "REQUEST_NOT_PENDING", "Error: Request is not pending."),
+                            "application/json");
+            return;
+        }
+        r->status = "REJECTED";
+        r->reason = reason;
+        r->date   = now_str();
+        Storage::saveRequests(g_requests);
+
+        json data;
+        data["request_id"] = rid;
+        data["status"]     = "REJECTED";
+        data["reason"]     = reason;
+        res.status = 200;
+        res.set_content(ok("Request rejected.", data), "application/json");
+    });
+
 
 }
