@@ -787,5 +787,119 @@ int main (){
         res.set_content(ok("Request rejected.", data), "application/json");
     });
 
+    //  PAYA
+
+    // GET /admin/transfers/paya
+    svr.Get("/admin/transfers/paya", [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        json arr = json::array();
+        for (const auto& p : g_paya) {
+            json item;
+            item["paya_id"]          = p.id;
+            item["from_account"]     = p.from_account;
+            item["destination_iban"] = p.destination_iban;
+            item["amount"]           = p.amount;
+            item["status"]           = p.status;
+            arr.push_back(item);
+        }
+        res.status = 200;
+        res.set_content(ok("Paya requests retrieved.", arr), "application/json");
+    });
+
+    // POST /admin/transfers/paya/{paya_id}/approve
+    svr.Post(R"(/admin/transfers/paya/(\d+)/approve)",
+             [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        int pid = stoi(req.matches[1]);
+
+        PayaRequest* p = nullptr;
+        for (auto& pr : g_paya) if (pr.id == pid) { p = &pr; break; }
+        if (!p) {
+            res.status = 404;
+            res.set_content(err(404, "PAYA_REQUEST_NOT_FOUND", "Error: Paya request not found."),
+                            "application/json");
+            return;
+        }
+        if (p->status != "PENDING") {
+            res.status = 422;
+            res.set_content(err(422, "PAYA_REQUEST_NOT_PENDING",
+                "Error: Paya request is not pending."), "application/json");
+            return;
+        }
+
+        // Find destination by IBAN
+        string clean_iban = p->destination_iban;
+        clean_iban.erase(remove(clean_iban.begin(), clean_iban.end(), ' '), clean_iban.end());
+
+        Account* dst = nullptr;
+        for (auto& a : g_accounts) {
+            string ci = a.iban;
+            ci.erase(remove(ci.begin(), ci.end(), ' '), ci.end());
+            if (ci == clean_iban) { dst = &a; break; }
+        }
+        if (!dst) {
+            res.status = 404;
+            res.set_content(err(404, "ACCOUNT_NOT_FOUND",
+                "Error: Destination account not found."), "application/json");
+            return;
+        }
+
+        dst->balance += p->amount;
+        g_next_tid++;
+        g_transactions.push_back(Transaction(g_next_tid, "PAYA",
+                                             p->from_account, p->destination_iban,
+                                             p->amount, now_str(), dst->balance));
+        p->status         = "COMPLETED";
+        p->transaction_id = g_next_tid;
+
+        Storage::saveAccounts(g_accounts);
+        Storage::saveTransactions(g_transactions);
+        Storage::savePayaRequests(g_paya);
+
+        json data;
+        data["paya_id"]        = pid;
+        data["status"]         = "COMPLETED";
+        data["transaction_id"] = g_next_tid;
+        res.status = 200;
+        res.set_content(ok("Paya approved.", data), "application/json");
+    });
+
+    // POST /admin/transfers/paya/{paya_id}/reject
+    svr.Post(R"(/admin/transfers/paya/(\d+)/reject)",
+             [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        int pid = stoi(req.matches[1]);
+
+        PayaRequest* p = nullptr;
+        for (auto& pr : g_paya) if (pr.id == pid) { p = &pr; break; }
+        if (!p) {
+            res.status = 404;
+            res.set_content(err(404, "PAYA_REQUEST_NOT_FOUND", "Error: Paya request not found."),
+                            "application/json");
+            return;
+        }
+        if (p->status != "PENDING") {
+            res.status = 422;
+            res.set_content(err(422, "PAYA_REQUEST_NOT_PENDING",
+                "Error: Paya request is not pending."), "application/json");
+            return;
+        }
+
+        // Return money to source
+        for (auto& a : g_accounts)
+            if (a.number == p->from_account) { a.balance += p->amount; break; }
+        p->status = "REJECTED";
+
+        Storage::saveAccounts(g_accounts);
+        Storage::savePayaRequests(g_paya);
+
+        json data;
+        data["paya_id"] = pid;
+        data["status"]  = "REJECTED";
+        res.status = 200;
+        res.set_content(ok("Paya rejected. Amount returned to source account.", data),
+                        "application/json");
+    });
+
 
 }
