@@ -900,6 +900,118 @@ int main (){
         res.set_content(ok("Paya rejected. Amount returned to source account.", data),
                         "application/json");
     });
+  //  FEES
+
+    // PUT /admin/fees
+    svr.Put("/admin/fees", [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        json body;
+        if (!parseBody(req, res, body)) return;
+        if (!body.contains("transfer_fee") || !body.contains("balance_inquiry_fee")) {
+            res.status = 400;
+            res.set_content(err(400, "INVALID_REQUEST", "Error: Missing fee fields."),
+                            "application/json");
+            return;
+        }
+        double tf  = body["transfer_fee"].get<double>();
+        double bif = body["balance_inquiry_fee"].get<double>();
+        if (tf < 0 || bif < 0) {
+            res.status = 422;
+            res.set_content(err(422, "INVALID_FEE_AMOUNT", "Error: Fee cannot be negative."),
+                            "application/json");
+            return;
+        }
+        adminSvc.setTransferFee(tf);
+        adminSvc.setBalanceInquiryFee(bif);
+
+        json data;
+        data["transfer_fee"]         = tf;
+        data["balance_inquiry_fee"]  = bif;
+        res.status = 200;
+        res.set_content(ok("Fees updated.", data), "application/json");
+    });
+
+    // GET /admin/fees
+    svr.Get("/admin/fees", [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        FeeSettings fees = adminSvc.showFees();
+        json data;
+        data["transfer_fee"]        = fees.transfer_fee;
+        data["balance_inquiry_fee"] = fees.balance_inquiry_fee;
+        res.status = 200;
+        res.set_content(ok("Fees retrieved.", data), "application/json");
+    });
+     //  RANKINGS
+
+    // GET /admin/rankings
+    svr.Get("/admin/rankings", [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+
+        if (g_users.empty()) {
+            res.status = 200;
+            res.set_content(ok("No users available.", json::array()), "application/json");
+            return;
+        }
+
+        // Sort: higher score first; equal score → earlier registration (lower index)
+        vector<size_t> indices(g_users.size());
+        iota(indices.begin(), indices.end(), 0);
+        stable_sort(indices.begin(), indices.end(), [&](size_t a, size_t b) {
+            return g_users[a].score > g_users[b].score;
+        });
+
+        json arr = json::array();
+        for (size_t rank = 0; rank < indices.size(); rank++) {
+            const User& u = g_users[indices[rank]];
+            json item;
+            item["rank"]          = (int)(rank + 1);
+            item["national_code"] = u.national_code;
+            item["score"]         = u.score;
+            item["level"]         = u.getLevel();
+            arr.push_back(item);
+        }
+        res.status = 200;
+        res.set_content(ok("Rankings retrieved.", arr), "application/json");
+    });
+  //  OPTIONAL: reset + clear history
+
+    // POST /admin/system/reset
+    svr.Post("/admin/system/reset", [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        g_users.clear();
+        g_accounts.clear();
+        g_branches.clear();
+        g_transactions.clear();
+        g_requests.clear();
+        g_paya.clear();
+        g_next_tid = 1000;
+        Storage::saveUsers(g_users);
+        Storage::saveAccounts(g_accounts);
+        Storage::saveBranches(g_branches);
+        Storage::saveTransactions(g_transactions);
+        Storage::saveRequests(g_requests);
+        Storage::savePayaRequests(g_paya);
+        sessions.clear();
+        res.status = 200;
+        res.set_content(ok("System reset completed.", nullptr), "application/json");
+    });
+
+    // DELETE /admin/history
+    svr.Delete("/admin/history", [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        g_transactions.clear();
+        Storage::saveTransactions(g_transactions);
+        res.status = 200;
+        res.set_content(ok("Transaction history cleared.", nullptr), "application/json");
+    });
+    
+    
+    // Start
+
+
+    cout << "Admin server listening on 127.0.0.1:" << ADMIN_PORT << endl;
+    svr.listen("127.0.0.1", ADMIN_PORT);
+    return 0;
 
 
 }
