@@ -230,21 +230,21 @@ int main(){
 
     httplib::Server svr;
 
-    // ── 404 handler ───────────────────────────────────────────────────────────
+    //  404 handler 
     svr.set_error_handler([](const httplib::Request&,httplib::Response& res){
         if(res.status==404)
             res.set_content(err(404,"ENDPOINT_NOT_FOUND","Error: Endpoint not found."),
                             "application/json");
     });
 
-    // ── GET /ping ─────────────────────────────────────────────────────────────
+    //  GET /ping 
     svr.Get("/ping",[](const httplib::Request&,httplib::Response& res){
         json data; data["server"]="user";
         res.status=200;
         res.set_content(ok("pong",data),"application/json");
     });
 
-    // ── POST /auth/signup ─────────────────────────────────────────────────────
+    //  POST /auth/signup 
     svr.Post("/auth/signup",[](const httplib::Request& req,httplib::Response& res){
         json body; if(!parseBody(req,res,body)) return;
         if(!body.contains("national_code")||!body.contains("password")||
@@ -298,7 +298,7 @@ int main(){
         }
     });
 
-    // ── DELETE /auth/session ──────────────────────────────────────────────────
+    //  DELETE /auth/session 
     svr.Delete("/auth/session",[](const httplib::Request& req,httplib::Response& res){
         string nc=requireAuth(req,res); if(nc.empty()) return;
         destroySession(extractToken(req));
@@ -306,8 +306,7 @@ int main(){
         res.set_content(ok("Logged out.",nullptr),"application/json");
     });
 
-    // ── GET /branches ─────────────────────────────────────────────────────────
-    // Public — no auth required
+    //  GET /branches 
     svr.Get("/branches",[](const httplib::Request&,httplib::Response& res){
         vector<Branch> branches=Storage::loadBranches();
         json arr=json::array();
@@ -320,7 +319,7 @@ int main(){
         res.set_content(ok(msg,arr),"application/json");
     });
 
-    // ── POST /accounts/requests ───────────────────────────────────────────────
+    //  POST /accounts/requests 
     svr.Post("/accounts/requests",[](const httplib::Request& req,httplib::Response& res){
         string nc=requireAuth(req,res); if(nc.empty()) return;
         json body; if(!parseBody(req,res,body)) return;
@@ -373,7 +372,7 @@ int main(){
         res.set_content(ok(msg,arr),"application/json");
     });
 
-    // ── DELETE /accounts/requests/{request_id} ────────────────────────────────
+    //  DELETE /accounts/requests/{request_id} 
     svr.Delete(R"(/accounts/requests/(\d+))",[](const httplib::Request& req,httplib::Response& res){
         string nc=requireAuth(req,res); if(nc.empty()) return;
         int rid=stoi(req.matches[1]);
@@ -393,7 +392,7 @@ int main(){
         }
     });
 
-    // ── PATCH /accounts/requests/{request_id}/activation ──────────────────────
+    //  PATCH /accounts/requests/{request_id}/activation 
     svr.Patch(R"(/accounts/requests/(\d+)/activation)",[](const httplib::Request& req,httplib::Response& res){
         string nc=requireAuth(req,res); if(nc.empty()) return;
         json body; if(!parseBody(req,res,body)) return;
@@ -451,7 +450,7 @@ int main(){
         res.set_content(ok(msg,arr),"application/json");
     });
 
-    // ── DELETE /accounts/{account_number} ─────────────────────────────────────
+    //  DELETE /accounts/{account_number} 
     svr.Delete(R"(/accounts/([^/]+))",[](const httplib::Request& req,httplib::Response& res){
         string nc=requireAuth(req,res); if(nc.empty()) return;
         json body; if(!parseBody(req,res,body)) return;
@@ -478,8 +477,7 @@ int main(){
         }
     });
 
-    // ── POST /accounts/{account_number}/deposits ──────────────────────────────
-    // Public — no auth required (Phase 2 rule)
+    // ── POST /accounts/{account_number}/deposits 
     svr.Post(R"(/accounts/([^/]+)/deposits)",[](const httplib::Request& req,httplib::Response& res){
         json body; if(!parseBody(req,res,body)) return;
         if(!body.contains("amount")||!body["amount"].is_number()){
@@ -502,7 +500,7 @@ int main(){
         }
     });
 
-    // ── POST /accounts/{account_number}/withdrawals ───────────────────────────
+    //  POST /accounts/{account_number}/withdrawals 
     svr.Post(R"(/accounts/([^/]+)/withdrawals)",[](const httplib::Request& req,httplib::Response& res){
         string nc=requireAuth(req,res); if(nc.empty()) return;
         json body; if(!parseBody(req,res,body)) return;
@@ -531,7 +529,7 @@ int main(){
             res.set_content(ok("Withdrawal successful.",data),"application/json");
         }
     });
-  // ── POST /transfers/card-to-card ──────────────────────────────────────────
+  //  POST /transfers/card-to-card 
     svr.Post("/transfers/card-to-card",[](const httplib::Request& req,httplib::Response& res){
         string nc=requireAuth(req,res); if(nc.empty()) return;
         json body; if(!parseBody(req,res,body)) return;
@@ -568,7 +566,7 @@ int main(){
         }
     });
 
-    // ── POST /accounts/{account_number}/balance-inquiries ─────────────────────
+    //  POST /accounts/{account_number}/balance-inquiries 
     svr.Post(R"(/accounts/([^/]+)/balance-inquiries)",[](const httplib::Request& req,httplib::Response& res){
         string nc=requireAuth(req,res); if(nc.empty()) return;
         string acc=stripD(req.matches[1]);
@@ -593,7 +591,7 @@ int main(){
         }
     });
 
-    // ── POST /auth/otp ────────────────────────────────────────────────────────
+    //  POST /auth/otp 
     svr.Post("/auth/otp",[](const httplib::Request& req,httplib::Response& res){
         string nc=requireAuth(req,res); if(nc.empty()) return;
         json body; if(!parseBody(req,res,body)) return;
@@ -624,7 +622,7 @@ int main(){
         }
     });
 
-    // ── POST /payments/online ─────────────────────────────────────────────────
+    //  POST /payments/online 
     svr.Post("/payments/online",[](const httplib::Request& req,httplib::Response& res){
         string nc=requireAuth(req,res); if(nc.empty()) return;
         json body; if(!parseBody(req,res,body)) return;
@@ -655,7 +653,7 @@ int main(){
         }
     });
 
-      // ── GET /accounts/{account_number}/iban ───────────────────────────────────
+      //  GET /accounts/{account_number}/iban 
     svr.Get(R"(/accounts/([^/]+)/iban)",[](const httplib::Request& req,httplib::Response& res){
         string nc=requireAuth(req,res); if(nc.empty()) return;
         string acc=stripD(req.matches[1]);
@@ -677,7 +675,7 @@ int main(){
         res.set_content(ok("IBAN retrieved.",data),"application/json");
     });
 
-    // ── POST /transfers/paya ──────────────────────────────────────────────────
+    //  POST /transfers/paya 
     svr.Post("/transfers/paya",[](const httplib::Request& req,httplib::Response& res){
         string nc=requireAuth(req,res); if(nc.empty()) return;
         json body; if(!parseBody(req,res,body)) return;
@@ -708,7 +706,7 @@ int main(){
         }
     });
 
-    // ── GET /users/me/rank ────────────────────────────────────────────────────
+    //  GET /users/me/rank 
     svr.Get("/users/me/rank",[](const httplib::Request& req,httplib::Response& res){
         string nc=requireAuth(req,res); if(nc.empty()) return;
         Cap cap;
@@ -730,7 +728,7 @@ int main(){
         res.status=200;
         res.set_content(ok("Rank retrieved.",data),"application/json");
     });
- // ── GET /accounts/{account_number}/statement ──────────────────────────────
+ //  GET /accounts/{account_number}/statement 
     
     svr.Get(R"(/accounts/([^/]+)/statement)",[](const httplib::Request& req,httplib::Response& res){
         string nc=requireAuth(req,res); if(nc.empty()) return;
@@ -776,7 +774,7 @@ int main(){
             res.status=200;
             res.set_content(ok("Statement retrieved.",data),"application/json");
         }else{
-            // CSV — sent through HTTP, client saves locally
+            // CSV  sent through HTTP, client saves locally
             ostringstream csv;
             csv<<"id,timestamp,type,amount,balance_after,from,to\n";
             for(const auto& t:txns)
@@ -789,7 +787,7 @@ int main(){
             res.set_content(csv.str(),"text/csv");
         }
     });
- // ── DELETE /users/me ──────────────────────────────────────────────────────
+ //  DELETE /users/me 
     svr.Delete("/users/me",[](const httplib::Request& req,httplib::Response& res){
         string nc=requireAuth(req,res); if(nc.empty()) return;
         json body; if(!parseBody(req,res,body)) return;
