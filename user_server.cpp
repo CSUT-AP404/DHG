@@ -433,5 +433,104 @@ int main(){
             res.set_content(ok("Account activated.",data),"application/json");
         }
     });
+     svr.Get("/accounts",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        json arr=json::array();
+        for(const auto& a:g_accounts){
+            if(a.owner_national_code!=nc) continue;
+            json item;
+            item["account_number"]=a.number;
+            item["branch_id"]=a.branch_id;
+            item["iban"]=a.iban;
+            item["balance"]=a.balance;
+            item["status"]=a.is_active?"ACTIVE":"CLOSED";
+            arr.push_back(item);
+        }
+        string msg=arr.empty()?"No active accounts.":"Accounts retrieved.";
+        res.status=200;
+        res.set_content(ok(msg,arr),"application/json");
+    });
+
+    // ── DELETE /accounts/{account_number} ─────────────────────────────────────
+    svr.Delete(R"(/accounts/([^/]+))",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        json body; if(!parseBody(req,res,body)) return;
+        if(!body.contains("account_password")||!body["account_password"].is_string()){
+            res.status=400;
+            res.set_content(err(400,"INVALID_REQUEST","Error: Missing account_password."),
+                            "application/json"); return;
+        }
+        string acc=stripD(req.matches[1]);
+        string pw=body["account_password"].get<string>();
+        Cap cap;
+        g_svc->loginDirect(nc);
+        g_svc->deleteMyAccount(acc,pw);
+        string out=cap.get();
+        g_svc->logout();
+        if(out.find("Error:")!=string::npos){
+            auto[st,code]=mapErr(out);
+            res.status=st;
+            res.set_content(err(st,code,out),"application/json");
+        }else{
+            json data; data["account_number"]=req.matches[1].str();
+            res.status=200;
+            res.set_content(ok("Account deleted.",data),"application/json");
+        }
+    });
+
+    // ── POST /accounts/{account_number}/deposits ──────────────────────────────
+    // Public — no auth required (Phase 2 rule)
+    svr.Post(R"(/accounts/([^/]+)/deposits)",[](const httplib::Request& req,httplib::Response& res){
+        json body; if(!parseBody(req,res,body)) return;
+        if(!body.contains("amount")||!body["amount"].is_number()){
+            res.status=400;
+            res.set_content(err(400,"INVALID_REQUEST","Error: Missing or invalid amount."),
+                            "application/json"); return;
+        }
+        string acc=stripD(req.matches[1]);
+        double amt=body["amount"].get<double>();
+        Cap cap; g_svc->depositTo(acc,amt); string out=cap.get();
+        if(out.find("Error:")!=string::npos){
+            auto[st,code]=mapErr(out);
+            res.status=st;
+            res.set_content(err(st,code,out),"application/json");
+        }else{
+            int tid=parseTxnId(out); double bal=parseNewBalance(out);
+            json data; data["transaction_id"]=tid; data["amount"]=amt; data["new_balance"]=bal;
+            res.status=200;
+            res.set_content(ok("Deposit successful.",data),"application/json");
+        }
+    });
+
+    // ── POST /accounts/{account_number}/withdrawals ───────────────────────────
+    svr.Post(R"(/accounts/([^/]+)/withdrawals)",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        json body; if(!parseBody(req,res,body)) return;
+        if(!body.contains("amount")||!body["amount"].is_number()||
+           !body.contains("account_password")||!body["account_password"].is_string()){
+            res.status=400;
+            res.set_content(err(400,"INVALID_REQUEST","Error: Missing fields."),
+                            "application/json"); return;
+        }
+        string acc=stripD(req.matches[1]);
+        double amt=body["amount"].get<double>();
+        string pw=body["account_password"].get<string>();
+        Cap cap;
+        g_svc->loginDirect(nc);
+        g_svc->withdrawFrom(acc,amt,pw);
+        string out=cap.get();
+        g_svc->logout();
+        if(out.find("Error:")!=string::npos){
+            auto[st,code]=mapErr(out);
+            res.status=st;
+            res.set_content(err(st,code,out),"application/json");
+        }else{
+            int tid=parseTxnId(out); double bal=parseNewBalance(out);
+            json data; data["transaction_id"]=tid; data["amount"]=amt; data["new_balance"]=bal;
+            res.status=200;
+            res.set_content(ok("Withdrawal successful.",data),"application/json");
+        }
+    });
+
 
 }
