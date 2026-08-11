@@ -27,6 +27,13 @@
 using namespace std;
 using json = nlohmann::json;
 
+
+//  Configuration
+static const int    ADMIN_PORT          = 47001;
+static const string ADMIN_USERNAME      = "admin";
+static const string ADMIN_PASSWORD      = "admin1234";
+static const int    SESSION_TIMEOUT_MIN = 15;
+
 struct AdminSession {
     time_t last_active;
 };
