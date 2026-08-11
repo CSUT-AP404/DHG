@@ -789,5 +789,36 @@ int main(){
             res.set_content(csv.str(),"text/csv");
         }
     });
+ // ── DELETE /users/me ──────────────────────────────────────────────────────
+    svr.Delete("/users/me",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        json body; if(!parseBody(req,res,body)) return;
+        if(!body.contains("password")||!body["password"].is_string()){
+            res.status=400;
+            res.set_content(err(400,"INVALID_REQUEST","Error: Missing password."),
+                            "application/json"); return;
+        }
+        string pw=body["password"].get<string>();
+        string token=extractToken(req);
+        Cap cap;
+        g_svc->loginDirect(nc);
+        g_svc->deleteMyUser(pw);
+        string out=cap.get();
+        if(out.find("Error:")!=string::npos){
+            g_svc->logout();
+            auto[st,code]=mapErr(out);
+            res.status=st;
+            res.set_content(err(st,code,out),"application/json");
+        }else{
+            // session is already invalidated inside deleteMyUser (sets current_user=nullptr)
+            destroySession(token);
+            res.status=200;
+            res.set_content(ok("User deleted.",nullptr),"application/json");
+        }
+    });
 
+    cout<<"User server listening on 127.0.0.1:"<<USER_PORT<<"\n";
+    svr.listen("127.0.0.1",USER_PORT);
+    delete g_svc;
+    return 0;
 }
