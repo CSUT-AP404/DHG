@@ -431,5 +431,252 @@ int main (){
         res.status = 200;
         res.set_content(ok("Account status updated.", data), "application/json");
     });
+    
+    // DELETE /admin/accounts/{account_number}
+    svr.Delete(R"(/admin/accounts/([^/]+))",
+               [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        string acc_num = req.matches[1];
+
+        bool found = false;
+        vector<Account> remaining;
+        for (const auto& a : g_accounts) {
+            if (a.number == acc_num) { found = true; continue; }
+            remaining.push_back(a);
+        }
+        if (!found) {
+            res.status = 404;
+            res.set_content(err(404, "ACCOUNT_NOT_FOUND", "Error: Account not found."),
+                            "application/json");
+            return;
+        }
+        g_accounts = remaining;
+        // Remove related transactions
+        vector<Transaction> rem_t;
+        for (const auto& t : g_transactions)
+            if (t.from_acc != acc_num && t.to_acc != acc_num) rem_t.push_back(t);
+        g_transactions = rem_t;
+        Storage::saveAccounts(g_accounts);
+        Storage::saveTransactions(g_transactions);
+
+        json data;
+        data["account_number"] = acc_num;
+        res.status = 200;
+        res.set_content(ok("Account deleted.", data), "application/json");
+    });
+
+    //  ADMIN FINANCIAL OPERATIONS
+
+    static auto now_str = []() {
+        time_t now = time(0); tm* t = localtime(&now);
+        char buf[20]; strftime(buf, 20, "%Y-%m-%d %H:%M:%S", t);
+        return string(buf);
+    };
+
+    // POST /admin/accounts/{account_number}/deposits
+    svr.Post(R"(/admin/accounts/([^/]+)/deposits)",
+             [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        string acc_num = req.matches[1];
+        json body;
+        if (!parseBody(req, res, body)) return;
+        if (!body.contains("amount")) {
+            res.status = 400;
+            res.set_content(err(400, "INVALID_REQUEST", "Error: Missing amount."),
+                            "application/json");
+            return;
+        }
+        double amount = body["amount"].get<double>();
+        if (amount <= 0) {
+            res.status = 422;
+            res.set_content(err(422, "AMOUNT_MUST_BE_POSITIVE", "Error: Amount must be positive."),
+                            "application/json");
+            return;
+        }
+        Account* acc = nullptr;
+        for (auto& a : g_accounts) if (a.number == acc_num) { acc = &a; break; }
+        if (!acc) {
+            res.status = 404;
+            res.set_content(err(404, "ACCOUNT_NOT_FOUND", "Error: Account not found."),
+                            "application/json");
+            return;
+        }
+        acc->balance += amount;
+        g_next_tid++;
+        g_transactions.push_back(Transaction(g_next_tid, "DEPOSIT", "", acc_num,
+                                             amount, now_str(), acc->balance));
+        Storage::saveAccounts(g_accounts);
+        Storage::saveTransactions(g_transactions);
+
+        // Update owner score (+1 for deposit per contract)
+        for (auto& u : g_users)
+            if (u.national_code == acc->owner_national_code) { u.changeScore(1); break; }
+        Storage::saveUsers(g_users);
+
+        json data;
+        data["transaction_id"] = g_next_tid;
+        data["new_balance"]    = acc->balance;
+        res.status = 200;
+        res.set_content(ok("Deposit successful.", data), "application/json");
+    });
+
+    // POST /admin/accounts/{account_number}/withdrawals
+    svr.Post(R"(/admin/accounts/([^/]+)/withdrawals)",
+             [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        string acc_num = req.matches[1];
+        json body;
+        if (!parseBody(req, res, body)) return;
+        if (!body.contains("amount")) {
+            res.status = 400;
+            res.set_content(err(400, "INVALID_REQUEST", "Error: Missing amount."),
+                            "application/json");
+            return;
+        }
+        double amount = body["amount"].get<double>();
+        if (amount <= 0) {
+            res.status = 422;
+            res.set_content(err(422, "AMOUNT_MUST_BE_POSITIVE", "Error: Amount must be positive."),
+                            "application/json");
+            return;
+        }
+        Account* acc = nullptr;
+        for (auto& a : g_accounts) if (a.number == acc_num) { acc = &a; break; }
+        if (!acc) {
+            res.status = 404;
+            res.set_content(err(404, "ACCOUNT_NOT_FOUND", "Error: Account not found."),
+                            "application/json");
+            return;
+        }
+        if (amount > acc->balance) {
+            res.status = 422;
+            res.set_content(err(422, "INSUFFICIENT_FUNDS", "Error: Insufficient funds."),
+                            "application/json");
+            return;
+        }
+        acc->balance -= amount;
+        g_next_tid++;
+        g_transactions.push_back(Transaction(g_next_tid, "WITHDRAWAL", acc_num, "",
+                                             amount, now_str(), acc->balance));
+        Storage::saveAccounts(g_accounts);
+        Storage::saveTransactions(g_transactions);
+
+        json data;
+        data["transaction_id"] = g_next_tid;
+        data["new_balance"]    = acc->balance;
+        res.status = 200;
+        res.set_content(ok("Withdrawal successful.", data), "application/json");
+    });
+
+    // POST /admin/transfers
+    svr.Post("/admin/transfers", [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        json body;
+        if (!parseBody(req, res, body)) return;
+        if (!body.contains("from_account") || !body.contains("to_account") ||
+            !body.contains("amount")) {
+            res.status = 400;
+            res.set_content(err(400, "INVALID_REQUEST", "Error: Missing required fields."),
+                            "application/json");
+            return;
+        }
+        string from   = body["from_account"].get<string>();
+        string to     = body["to_account"].get<string>();
+        double amount = body["amount"].get<double>();
+
+        if (amount <= 0) {
+            res.status = 422;
+            res.set_content(err(422, "AMOUNT_MUST_BE_POSITIVE", "Error: Amount must be positive."),
+                            "application/json");
+            return;
+        }
+        Account* src = nullptr; Account* dst = nullptr;
+        for (auto& a : g_accounts) {
+            if (a.number == from) src = &a;
+            if (a.number == to)   dst = &a;
+        }
+        if (!src) {
+            res.status = 404;
+            res.set_content(err(404, "SOURCE_ACCOUNT_NOT_FOUND",
+                "Error: Source account not found."), "application/json");
+            return;
+        }
+        if (!dst) {
+            res.status = 404;
+            res.set_content(err(404, "DESTINATION_ACCOUNT_NOT_FOUND",
+                "Error: Destination account not found."), "application/json");
+            return;
+        }
+        if (amount > src->balance) {
+            res.status = 422;
+            res.set_content(err(422, "INSUFFICIENT_FUNDS", "Error: Insufficient funds."),
+                            "application/json");
+            return;
+        }
+        src->balance -= amount;
+        dst->balance += amount;
+        g_next_tid++;
+        g_transactions.push_back(Transaction(g_next_tid, "TRANSFER", from, to,
+                                             amount, now_str(), src->balance));
+        Storage::saveAccounts(g_accounts);
+        Storage::saveTransactions(g_transactions);
+
+        json data;
+        data["transaction_id"] = g_next_tid;
+        data["amount"]         = amount;
+        res.status = 200;
+        res.set_content(ok("Transfer successful.", data), "application/json");
+    });
+
+    // GET /admin/accounts/{account_number}/balance
+    svr.Get(R"(/admin/accounts/([^/]+)/balance)",
+            [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        string acc_num = req.matches[1];
+        Account* acc = nullptr;
+        for (auto& a : g_accounts) if (a.number == acc_num) { acc = &a; break; }
+        if (!acc) {
+            res.status = 404;
+            res.set_content(err(404, "ACCOUNT_NOT_FOUND", "Error: Account not found."),
+                            "application/json");
+            return;
+        }
+        json data;
+        data["account_number"] = acc_num;
+        data["balance"]        = acc->balance;
+        res.status = 200;
+        res.set_content(ok("Balance retrieved.", data), "application/json");
+    });
+
+    // GET /admin/accounts/{account_number}/transactions
+    svr.Get(R"(/admin/accounts/([^/]+)/transactions)",
+            [&](const httplib::Request& req, httplib::Response& res) {
+        if (!requireAuth(req, res)) return;
+        string acc_num = req.matches[1];
+
+        bool acc_exists = false;
+        for (const auto& a : g_accounts) if (a.number == acc_num) { acc_exists = true; break; }
+        if (!acc_exists) {
+            res.status = 404;
+            res.set_content(err(404, "ACCOUNT_NOT_FOUND", "Error: Account not found."),
+                            "application/json");
+            return;
+        }
+        json arr = json::array();
+        for (const auto& t : g_transactions) {
+            if (t.from_acc != acc_num && t.to_acc != acc_num) continue;
+            json item;
+            item["transaction_id"] = t.id;
+            item["timestamp"]      = t.date;
+            item["type"]           = t.type;
+            item["amount"]         = t.amount;
+            item["balance_after"]  = t.balance_after;
+            item["from_account"]   = t.from_acc.empty() ? json(nullptr) : json(t.from_acc);
+            item["to_account"]     = t.to_acc.empty()   ? json(nullptr) : json(t.to_acc);
+            arr.push_back(item);
+        }
+        res.status = 200;
+        res.set_content(ok("Transactions retrieved.", arr), "application/json");
+    });
 
 }
