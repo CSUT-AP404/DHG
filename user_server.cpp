@@ -351,4 +351,87 @@ int main(){
             res.set_content(ok("Request submitted.",data),"application/json");
         }
     });
+
+     svr.Get("/accounts/requests",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        // reload so admin approvals/rejections are visible
+        g_requests=Storage::loadRequests();
+        rebuildSvc();
+        json arr=json::array();
+        for(const auto& r:g_requests){
+            if(r.national_code!=nc) continue;
+            json item;
+            item["request_id"]=r.id;
+            item["branch_id"]=r.branch_id;
+            item["status"]=r.status;
+            item["timestamp"]=r.date;
+            item["reason"]=r.reason.empty()?json(nullptr):json(r.reason);
+            arr.push_back(item);
+        }
+        string msg=arr.empty()?"No account requests.":"Account requests retrieved.";
+        res.status=200;
+        res.set_content(ok(msg,arr),"application/json");
+    });
+
+    // ── DELETE /accounts/requests/{request_id} ────────────────────────────────
+    svr.Delete(R"(/accounts/requests/(\d+))",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        int rid=stoi(req.matches[1]);
+        Cap cap;
+        g_svc->loginDirect(nc);
+        g_svc->cancelRequest(rid);
+        string out=cap.get();
+        g_svc->logout();
+        if(out.find("Error:")!=string::npos){
+            auto[st,code]=mapErr(out);
+            res.status=st;
+            res.set_content(err(st,code,out),"application/json");
+        }else{
+            json data; data["request_id"]=rid; data["status"]="CANCELLED";
+            res.status=200;
+            res.set_content(ok("Request cancelled.",data),"application/json");
+        }
+    });
+
+    // ── PATCH /accounts/requests/{request_id}/activation ──────────────────────
+    svr.Patch(R"(/accounts/requests/(\d+)/activation)",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        json body; if(!parseBody(req,res,body)) return;
+        if(!body.contains("account_password")||!body["account_password"].is_string()){
+            res.status=400;
+            res.set_content(err(400,"INVALID_REQUEST","Error: Missing account_password."),
+                            "application/json"); return;
+        }
+        int rid=stoi(req.matches[1]);
+        string pw=body["account_password"].get<string>();
+        // reload requests so admin-approved status is visible
+        g_requests=Storage::loadRequests();
+        rebuildSvc();
+        Cap cap;
+        g_svc->loginDirect(nc);
+        g_svc->activateAccount(rid,pw);
+        string out=cap.get();
+        g_svc->logout();
+        if(out.find("Error:")!=string::npos){
+            auto[st,code]=mapErr(out);
+            res.status=st;
+            res.set_content(err(st,code,out),"application/json");
+        }else{
+            string accNum=parseAccountNumber(out);
+            // find the newly created account for IBAN and branch info
+            Account* found=nullptr;
+            for(auto& a:g_accounts)
+                if(a.number==accNum||stripD(a.number)==stripD(accNum)){found=&a;break;}
+            json data;
+            data["request_id"]=rid;
+            data["account_number"]=accNum;
+            data["branch_id"]=found?found->branch_id:0;
+            data["iban"]=found?found->iban:"";
+            data["balance"]=found?found->balance:0.0;
+            data["status"]="ACTIVE";
+            res.status=200;
+            res.set_content(ok("Account activated.",data),"application/json");
+        }
+    });
+
 }
