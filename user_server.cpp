@@ -655,4 +655,80 @@ int main(){
         }
     });
 
+      // ── GET /accounts/{account_number}/iban ───────────────────────────────────
+    svr.Get(R"(/accounts/([^/]+)/iban)",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        string acc=stripD(req.matches[1]);
+        // find account directly (no stdout needed)
+        Account* found=nullptr;
+        for(auto& a:g_accounts) if(stripD(a.number)==acc){found=&a;break;}
+        if(!found){
+            res.status=404;
+            res.set_content(err(404,"ACCOUNT_NOT_FOUND","Error: Account not found."),
+                            "application/json"); return;
+        }
+        if(found->owner_national_code!=nc){
+            res.status=403;
+            res.set_content(err(403,"ACCOUNT_ACCESS_DENIED","Error: Account does not belong to user."),
+                            "application/json"); return;
+        }
+        json data; data["account_number"]=found->number; data["iban"]=found->iban;
+        res.status=200;
+        res.set_content(ok("IBAN retrieved.",data),"application/json");
+    });
+
+    // ── POST /transfers/paya ──────────────────────────────────────────────────
+    svr.Post("/transfers/paya",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        json body; if(!parseBody(req,res,body)) return;
+        if(!body.contains("from_account")||!body.contains("destination_iban")||
+           !body.contains("amount")||!body.contains("account_password")){
+            res.status=400;
+            res.set_content(err(400,"INVALID_REQUEST","Error: Missing fields."),
+                            "application/json"); return;
+        }
+        string frm =stripD(body["from_account"].get<string>());
+        string iban=body["destination_iban"].get<string>();
+        double amt =body["amount"].get<double>();
+        string pw  =body["account_password"].get<string>();
+        int old_paya_id=g_paya_id;
+        Cap cap;
+        g_svc->loginDirect(nc);
+        g_svc->payaTransfer(frm,iban,amt,pw);
+        string out=cap.get();
+        g_svc->logout();
+        if(out.find("Error:")!=string::npos){
+            auto[st,code]=mapErr(out);
+            res.status=st;
+            res.set_content(err(st,code,out),"application/json");
+        }else{
+            json data; data["paya_id"]=old_paya_id; data["status"]="PENDING"; data["amount"]=amt;
+            res.status=200;
+            res.set_content(ok("Paya request registered.",data),"application/json");
+        }
+    });
+
+    // ── GET /users/me/rank ────────────────────────────────────────────────────
+    svr.Get("/users/me/rank",[](const httplib::Request& req,httplib::Response& res){
+        string nc=requireAuth(req,res); if(nc.empty()) return;
+        Cap cap;
+        g_svc->loginDirect(nc);
+        g_svc->myRank();
+        string out=cap.get();
+        g_svc->logout();
+        // parse rank, score, level
+        int rank=0,score=0; string level;
+        auto rp=out.find("Rank : "); if(rp!=string::npos){ try{ rank=stoi(out.substr(rp+7)); }catch(...){} }
+        auto sp=out.find("Score: "); if(sp!=string::npos){ try{ score=stoi(out.substr(sp+7)); }catch(...){} }
+        auto lp=out.find("Level: ");
+        if(lp!=string::npos){
+            level=out.substr(lp+7);
+            auto nl=level.find('\n'); if(nl!=string::npos) level=level.substr(0,nl);
+            while(!level.empty()&&(level.back()=='\r'||level.back()==' ')) level.pop_back();
+        }
+        json data; data["rank"]=rank; data["score"]=score; data["level"]=level;
+        res.status=200;
+        res.set_content(ok("Rank retrieved.",data),"application/json");
+    });
+
 }
