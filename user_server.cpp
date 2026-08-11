@@ -215,7 +215,60 @@ static void loadAll(){
     }
     g_txn_id=1000;
     for(const auto& t:g_transactions) if(t.id>g_txn_id) g_txn_id=t.id;
-    for(const auto& r:g_requests)     if(r.id>=g_req_id) g_req_id=r.id+1;
-    for(const auto& p:g_paya)         if(p.id>=g_paya_id) g_paya_id=p.id+1;
+    for(const auto& r:g_requests)if(r.id>=g_req_id) g_req_id=r.id+1;
+    for(const auto& p:g_paya)if(p.id>=g_paya_id) g_paya_id=p.id+1;
     rebuildSvc();
+}
+
+
+
+
+int main(){
+  srand((unsigned)time(nullptr));
+    cout<<fixed<<setprecision(2);
+    loadAll();
+
+    httplib::Server svr;
+
+    // ── 404 handler ───────────────────────────────────────────────────────────
+    svr.set_error_handler([](const httplib::Request&,httplib::Response& res){
+        if(res.status==404)
+            res.set_content(err(404,"ENDPOINT_NOT_FOUND","Error: Endpoint not found."),
+                            "application/json");
+    });
+
+    // ── GET /ping ─────────────────────────────────────────────────────────────
+    svr.Get("/ping",[](const httplib::Request&,httplib::Response& res){
+        json data; data["server"]="user";
+        res.status=200;
+        res.set_content(ok("pong",data),"application/json");
+    });
+
+    // ── POST /auth/signup ─────────────────────────────────────────────────────
+    svr.Post("/auth/signup",[](const httplib::Request& req,httplib::Response& res){
+        json body; if(!parseBody(req,res,body)) return;
+        if(!body.contains("national_code")||!body.contains("password")||
+           !body["national_code"].is_string()||!body["password"].is_string()){
+            res.status=400;
+            res.set_content(err(400,"INVALID_REQUEST","Error: Missing or invalid fields."),
+                            "application/json"); return;
+        }
+        string nc=body["national_code"].get<string>();
+        string pw=body["password"].get<string>();
+        if(nc.empty()||pw.empty()){
+            res.status=400;
+            res.set_content(err(400,"INVALID_REQUEST","Error: Fields cannot be empty."),
+                            "application/json"); return;
+        }
+        Cap cap; g_svc->signup(nc,pw); string out=cap.get();
+        if(out.find("Error:")!=string::npos){
+            auto[st,code]=mapErr(out);
+            res.status=st;
+            res.set_content(err(st,code,out),"application/json");
+        }else{
+            json data; data["national_code"]=nc;
+            res.status=200;
+            res.set_content(ok("User created.",data),"application/json");
+        }
+    });
 }
