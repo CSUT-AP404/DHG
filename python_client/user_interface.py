@@ -1,10 +1,22 @@
 import json
+from getpass import getpass
 
 import requests
 
 
 BASE_URL = "http://127.0.0.1:47002"
 TIMEOUT = 5
+
+user_token = None
+
+
+def auth_headers():
+    if not user_token:
+        return {}
+
+    return {
+        "Authorization": f"Bearer {user_token}"
+    }
 
 
 def print_data(data):
@@ -17,13 +29,18 @@ def print_data(data):
         print(data)
 
 
-def request_json(method, path, body=None, params=None):
+def request_json(method, path, body=None, params=None, auth=False):
+    global user_token
+
+    headers = auth_headers() if auth else {}
+
     try:
         response = requests.request(
             method,
             BASE_URL + path,
             json=body,
             params=params,
+            headers=headers,
             timeout=TIMEOUT,
         )
 
@@ -56,6 +73,7 @@ def request_json(method, path, body=None, params=None):
             print(message)
 
         print_data(payload.get("data"))
+
         return payload
 
     error = payload.get("error", {})
@@ -65,12 +83,143 @@ def request_json(method, path, body=None, params=None):
 
     print(f"HTTP {response.status_code} [{code}] {message}")
 
+    if response.status_code == 401 and auth:
+        user_token = None
+        print("User session cleared. Please log in again.")
+
     return None
 
 
 def ping():
-    request_json("GET", "/ping")
+    request_json(
+        "GET",
+        "/ping"
+    )
+
+
+def signup():
+    national_code = input("National code: ").strip()
+    password = getpass("Password: ")
+
+    request_json(
+        "POST",
+        "/auth/signup",
+        {
+            "national_code": national_code,
+            "password": password,
+        },
+    )
+
+
+def login():
+    global user_token
+
+    national_code = input("National code: ").strip()
+    password = getpass("Password: ")
+
+    payload = request_json(
+        "POST",
+        "/auth/login",
+        {
+            "national_code": national_code,
+            "password": password,
+        },
+    )
+
+    if payload:
+        data = payload.get("data") or {}
+        token = data.get("token")
+
+        if token:
+            user_token = token
+            print("User token stored in the client.")
+
+
+def logout():
+    global user_token
+
+    if not user_token:
+        print("You are not logged in.")
+        return
+
+    payload = request_json(
+        "DELETE",
+        "/auth/session",
+        auth=True,
+    )
+
+    if payload:
+        user_token = None
+        print("User token removed from the client.")
+
+
+def print_public_menu():
+    print(
+        """
+========== USER INTERFACE ==========
+1. Ping user server
+2. Sign up
+3. Log in
+0. Exit
+"""
+    )
+
+
+def print_logged_in_menu():
+    print(
+        """
+========== USER MENU ==========
+1. Ping user server
+2. Log out
+0. Exit
+"""
+    )
+
+
+def main():
+    print("Bank System - User Client")
+
+    while True:
+
+        if not user_token:
+            print_public_menu()
+
+            choice = input("Choose: ").strip()
+
+            if choice == "1":
+                ping()
+
+            elif choice == "2":
+                signup()
+
+            elif choice == "3":
+                login()
+
+            elif choice == "0":
+                break
+
+            else:
+                print("Invalid choice.")
+
+        else:
+            print_logged_in_menu()
+
+            choice = input("Choose: ").strip()
+
+            if choice == "1":
+                ping()
+
+            elif choice == "2":
+                logout()
+
+            elif choice == "0":
+                break
+
+            else:
+                print("Invalid choice.")
+
+    print("Goodbye.")
 
 
 if __name__ == "__main__":
-    ping()
+    main()
