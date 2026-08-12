@@ -1,13 +1,47 @@
 import json
 from getpass import getpass
+from urllib.parse import quote
 
 import requests
-
 
 BASE_URL = "http://127.0.0.1:47002"
 TIMEOUT = 5
 
 user_token = None
+
+
+def normalize_account_number(value):
+    clean = value.replace("-", "").replace(" ", "").strip()
+    if len(clean) == 16 and clean.isdigit():
+        return f"{clean[0:4]}-{clean[4:8]}-{clean[8:12]}-{clean[12:16]}"
+
+    return value.strip()
+
+
+def path_account(value):
+    return quote(normalize_account_number(value), safe="-")
+
+
+def read_int(prompt):
+    while True:
+        value = input(prompt).strip()
+
+        try:
+            return int(value)
+
+        except ValueError:
+            print("Please enter an integer.")
+
+
+def read_amount(prompt="Amount: "):
+    while True:
+        value = input(prompt).strip()
+
+        try:
+            return float(value)
+
+        except ValueError:
+            print("Please enter a valid number.")
 
 
 def auth_headers():
@@ -25,6 +59,7 @@ def print_data(data):
 
     if isinstance(data, (dict, list)):
         print(json.dumps(data, indent=2, ensure_ascii=False))
+
     else:
         print(data)
 
@@ -153,6 +188,151 @@ def logout():
         print("User token removed from the client.")
 
 
+def list_branches():
+    request_json(
+        "GET",
+        "/branches",
+    )
+
+
+def request_account():
+    branch_id = read_int("Branch ID: ")
+
+    request_json(
+        "POST",
+        "/accounts/requests",
+        {
+            "branch_id": branch_id,
+        },
+        auth=True,
+    )
+
+
+def my_requests():
+    request_json(
+        "GET",
+        "/accounts/requests",
+        auth=True,
+    )
+
+
+def cancel_request():
+    request_id = read_int("Request ID: ")
+
+    request_json(
+        "DELETE",
+        f"/accounts/requests/{request_id}",
+        auth=True,
+    )
+
+
+def activate_account():
+    request_id = read_int("Request ID: ")
+    account_password = getpass("New account password: ")
+
+    request_json(
+        "PATCH",
+        f"/accounts/requests/{request_id}/activation",
+        {
+            "account_password": account_password,
+        },
+        auth=True,
+    )
+
+
+def my_accounts():
+    request_json(
+        "GET",
+        "/accounts",
+        auth=True,
+    )
+
+
+def delete_account():
+    account_number = input("Account number: ")
+    account_number = path_account(account_number)
+
+    account_password = getpass("Account password: ")
+
+    request_json(
+        "DELETE",
+        f"/accounts/{account_number}",
+        {
+            "account_password": account_password,
+        },
+        auth=True,
+    )
+
+
+def deposit():
+    account_number = input("Account number: ")
+    account_number = path_account(account_number)
+
+    amount = read_amount()
+
+    request_json(
+        "POST",
+        f"/accounts/{account_number}/deposits",
+        {
+            "amount": amount,
+        },
+    )
+
+
+def withdraw():
+    account_number = input("Account number: ")
+    account_number = path_account(account_number)
+
+    amount = read_amount()
+    account_password = getpass("Account password: ")
+
+    request_json(
+        "POST",
+        f"/accounts/{account_number}/withdrawals",
+        {
+            "amount": amount,
+            "account_password": account_password,
+        },
+        auth=True,
+    )
+
+
+def card_to_card():
+    from_account = normalize_account_number(
+        input("From account: ")
+    )
+
+    to_account = normalize_account_number(
+        input("To account: ")
+    )
+
+    amount = read_amount()
+    account_password = getpass("Source account password: ")
+
+    request_json(
+        "POST",
+        "/transfers/card-to-card",
+        {
+            "from_account": from_account,
+            "to_account": to_account,
+            "amount": amount,
+            "account_password": account_password,
+        },
+        auth=True,
+    )
+
+
+def balance_inquiry():
+    account_number = input("Account number: ")
+    account_number = path_account(account_number)
+
+    request_json(
+        "POST",
+        f"/accounts/{account_number}/balance-inquiries",
+        auth=True,
+    )
+
+
 def print_public_menu():
     print(
         """
@@ -160,6 +340,8 @@ def print_public_menu():
 1. Ping user server
 2. Sign up
 3. Log in
+4. List branches
+5. Deposit
 0. Exit
 """
     )
@@ -170,7 +352,18 @@ def print_logged_in_menu():
         """
 ========== USER MENU ==========
 1. Ping user server
-2. Log out
+2. List branches
+3. Request account
+4. My account requests
+5. Cancel account request
+6. Activate approved account
+7. My accounts
+8. Delete my account
+9. Deposit
+10. Withdraw
+11. Card-to-card transfer
+12. Balance inquiry
+13. Log out
 0. Exit
 """
     )
@@ -195,6 +388,12 @@ def main():
             elif choice == "3":
                 login()
 
+            elif choice == "4":
+                list_branches()
+
+            elif choice == "5":
+                deposit()
+
             elif choice == "0":
                 break
 
@@ -210,6 +409,39 @@ def main():
                 ping()
 
             elif choice == "2":
+                list_branches()
+
+            elif choice == "3":
+                request_account()
+
+            elif choice == "4":
+                my_requests()
+
+            elif choice == "5":
+                cancel_request()
+
+            elif choice == "6":
+                activate_account()
+
+            elif choice == "7":
+                my_accounts()
+
+            elif choice == "8":
+                delete_account()
+
+            elif choice == "9":
+                deposit()
+
+            elif choice == "10":
+                withdraw()
+
+            elif choice == "11":
+                card_to_card()
+
+            elif choice == "12":
+                balance_inquiry()
+
+            elif choice == "13":
                 logout()
 
             elif choice == "0":
