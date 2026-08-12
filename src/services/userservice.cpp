@@ -533,4 +533,10 @@ void UserService::exportHistory(const string& account_number){
     file.close();
     cout << "History exported to " << filename << endl;
 }
+
+
+
+void UserService::loginDirect(const string& national_code){
+    current_user=findUser(national_code);
+}
  
