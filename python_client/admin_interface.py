@@ -158,7 +158,10 @@ def request_json(
         f"[{code}] {message}"
     )
 
-    if response.status_code == 401 and auth:
+    if auth and code in {
+        "INVALID_TOKEN",
+        "SESSION_EXPIRED"
+    }:
         admin_token = None
 
         print(
@@ -313,12 +316,8 @@ def create_account():
 
 
 def update_account_status():
-    account_number = input(
-        "Account number: "
-    )
-
     account_number = path_account(
-        account_number
+        input("Account number: ")
     )
 
     status = input(
@@ -336,12 +335,8 @@ def update_account_status():
 
 
 def delete_account():
-    account_number = input(
-        "Account number: "
-    )
-
     account_number = path_account(
-        account_number
+        input("Account number: ")
     )
 
     confirm = input(
@@ -364,12 +359,8 @@ def delete_account():
 # -------------------------
 
 def deposit():
-    account_number = input(
-        "Account number: "
-    )
-
     account_number = path_account(
-        account_number
+        input("Account number: ")
     )
 
     amount = read_amount()
@@ -385,12 +376,8 @@ def deposit():
 
 
 def withdraw():
-    account_number = input(
-        "Account number: "
-    )
-
     account_number = path_account(
-        account_number
+        input("Account number: ")
     )
 
     amount = read_amount()
@@ -429,12 +416,8 @@ def transfer():
 
 
 def account_balance():
-    account_number = input(
-        "Account number: "
-    )
-
     account_number = path_account(
-        account_number
+        input("Account number: ")
     )
 
     request_json(
@@ -445,12 +428,8 @@ def account_balance():
 
 
 def account_transactions():
-    account_number = input(
-        "Account number: "
-    )
-
     account_number = path_account(
-        account_number
+        input("Account number: ")
     )
 
     request_json(
@@ -459,6 +438,137 @@ def account_transactions():
         auth=True,
     )
 
+
+# -------------------------
+# Account Requests
+# -------------------------
+
+def pending_account_requests():
+    branch_id = read_int(
+        "Branch ID: "
+    )
+
+    request_json(
+        "GET",
+        f"/admin/branches/{branch_id}/account-requests",
+        auth=True,
+    )
+
+
+def approve_account_request():
+    request_id = read_int(
+        "Request ID: "
+    )
+
+    request_json(
+        "POST",
+        f"/admin/account-requests/{request_id}/approve",
+        auth=True,
+    )
+
+
+def reject_account_request():
+    request_id = read_int(
+        "Request ID: "
+    )
+
+    reason = input(
+        "Rejection reason: "
+    ).strip()
+
+    request_json(
+        "POST",
+        f"/admin/account-requests/{request_id}/reject",
+        {
+            "reason": reason,
+        },
+        auth=True,
+    )
+
+
+# -------------------------
+# Paya Management
+# -------------------------
+
+def list_paya_requests():
+    request_json(
+        "GET",
+        "/admin/transfers/paya",
+        auth=True,
+    )
+
+
+def approve_paya():
+    paya_id = read_int(
+        "Paya ID: "
+    )
+
+    request_json(
+        "POST",
+        f"/admin/transfers/paya/{paya_id}/approve",
+        auth=True,
+    )
+
+
+def reject_paya():
+    paya_id = read_int(
+        "Paya ID: "
+    )
+
+    request_json(
+        "POST",
+        f"/admin/transfers/paya/{paya_id}/reject",
+        auth=True,
+    )
+
+
+# -------------------------
+# Fees
+# -------------------------
+
+def get_fees():
+    request_json(
+        "GET",
+        "/admin/fees",
+        auth=True,
+    )
+
+
+def set_fees():
+    transfer_fee = read_amount(
+        "Transfer fee: "
+    )
+
+    balance_inquiry_fee = read_amount(
+        "Balance inquiry fee: "
+    )
+
+    request_json(
+        "PUT",
+        "/admin/fees",
+        {
+            "transfer_fee": transfer_fee,
+            "balance_inquiry_fee": balance_inquiry_fee,
+        },
+        auth=True,
+    )
+
+
+# -------------------------
+# Rankings
+# -------------------------
+
+def rankings():
+    request_json(
+        "GET",
+        "/admin/rankings",
+        auth=True,
+    )
+
+
+# -------------------------
+# Menus
+# -------------------------
 
 def print_public_menu():
     print(
@@ -476,19 +586,41 @@ def print_logged_in_menu():
         """
 ========== ADMIN MENU ==========
 1. Ping admin server
+
+--- Branches ---
 2. Create branch
 3. List branches
 4. Branch dashboard
+
+--- Accounts ---
 5. List accounts
 6. Create account directly
 7. Update account status
 8. Delete account
+
+--- Banking ---
 9. Deposit
 10. Withdraw
 11. Transfer
 12. Account balance
 13. Account transactions
-14. Log out
+
+--- Account Requests ---
+14. Pending account-opening requests
+15. Approve account request
+16. Reject account request
+
+--- Paya ---
+17. List Paya requests
+18. Approve Paya
+19. Reject Paya
+
+--- Settings ---
+20. Get fees
+21. Set fees
+22. Rankings
+
+23. Log out
 0. Exit
 """
     )
@@ -569,6 +701,33 @@ def main():
                 account_transactions()
 
             elif choice == "14":
+                pending_account_requests()
+
+            elif choice == "15":
+                approve_account_request()
+
+            elif choice == "16":
+                reject_account_request()
+
+            elif choice == "17":
+                list_paya_requests()
+
+            elif choice == "18":
+                approve_paya()
+
+            elif choice == "19":
+                reject_paya()
+
+            elif choice == "20":
+                get_fees()
+
+            elif choice == "21":
+                set_fees()
+
+            elif choice == "22":
+                rankings()
+
+            elif choice == "23":
                 logout()
 
             elif choice == "0":
