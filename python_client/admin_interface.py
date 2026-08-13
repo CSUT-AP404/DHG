@@ -1,5 +1,6 @@
 import json
 from getpass import getpass
+from urllib.parse import quote
 
 import requests
 
@@ -8,6 +9,49 @@ BASE_URL = "http://127.0.0.1:47001"
 TIMEOUT = 5
 
 admin_token = None
+
+
+def normalize_account_number(value):
+    clean = value.replace("-", "").replace(" ", "").strip()
+
+    if len(clean) == 16 and clean.isdigit():
+        return (
+            f"{clean[0:4]}-"
+            f"{clean[4:8]}-"
+            f"{clean[8:12]}-"
+            f"{clean[12:16]}"
+        )
+
+    return value.strip()
+
+
+def path_account(value):
+    return quote(
+        normalize_account_number(value),
+        safe="-"
+    )
+
+
+def read_int(prompt):
+    while True:
+        value = input(prompt).strip()
+
+        try:
+            return int(value)
+
+        except ValueError:
+            print("Please enter an integer.")
+
+
+def read_amount(prompt="Amount: "):
+    while True:
+        value = input(prompt).strip()
+
+        try:
+            return float(value)
+
+        except ValueError:
+            print("Please enter a valid number.")
 
 
 def auth_headers():
@@ -31,6 +75,7 @@ def print_data(data):
                 ensure_ascii=False
             )
         )
+
     else:
         print(data)
 
@@ -115,6 +160,7 @@ def request_json(
 
     if response.status_code == 401 and auth:
         admin_token = None
+
         print(
             "Admin session cleared. "
             "Please log in again."
@@ -190,6 +236,230 @@ def logout():
         )
 
 
+# -------------------------
+# Branch Management
+# -------------------------
+
+def create_branch():
+    name = input(
+        "Branch name: "
+    ).strip()
+
+    request_json(
+        "POST",
+        "/admin/branches",
+        {
+            "name": name,
+        },
+        auth=True,
+    )
+
+
+def list_branches():
+    request_json(
+        "GET",
+        "/admin/branches",
+        auth=True,
+    )
+
+
+def branch_dashboard():
+    branch_id = read_int(
+        "Branch ID: "
+    )
+
+    request_json(
+        "GET",
+        f"/admin/branches/{branch_id}/dashboard",
+        auth=True,
+    )
+
+
+# -------------------------
+# Account Management
+# -------------------------
+
+def list_accounts():
+    request_json(
+        "GET",
+        "/admin/accounts",
+        auth=True,
+    )
+
+
+def create_account():
+    branch_id = read_int(
+        "Branch ID: "
+    )
+
+    national_code = input(
+        "Owner national code: "
+    ).strip()
+
+    account_password = getpass(
+        "Account password: "
+    )
+
+    request_json(
+        "POST",
+        "/admin/accounts",
+        {
+            "branch_id": branch_id,
+            "owner_national_code": national_code,
+            "account_password": account_password,
+        },
+        auth=True,
+    )
+
+
+def update_account_status():
+    account_number = input(
+        "Account number: "
+    )
+
+    account_number = path_account(
+        account_number
+    )
+
+    status = input(
+        "New status (ACTIVE/CLOSED): "
+    ).strip().upper()
+
+    request_json(
+        "PATCH",
+        f"/admin/accounts/{account_number}/status",
+        {
+            "status": status,
+        },
+        auth=True,
+    )
+
+
+def delete_account():
+    account_number = input(
+        "Account number: "
+    )
+
+    account_number = path_account(
+        account_number
+    )
+
+    confirm = input(
+        "Delete this account? Type YES: "
+    ).strip()
+
+    if confirm != "YES":
+        print("Cancelled.")
+        return
+
+    request_json(
+        "DELETE",
+        f"/admin/accounts/{account_number}",
+        auth=True,
+    )
+
+
+# -------------------------
+# Financial Operations
+# -------------------------
+
+def deposit():
+    account_number = input(
+        "Account number: "
+    )
+
+    account_number = path_account(
+        account_number
+    )
+
+    amount = read_amount()
+
+    request_json(
+        "POST",
+        f"/admin/accounts/{account_number}/deposits",
+        {
+            "amount": amount,
+        },
+        auth=True,
+    )
+
+
+def withdraw():
+    account_number = input(
+        "Account number: "
+    )
+
+    account_number = path_account(
+        account_number
+    )
+
+    amount = read_amount()
+
+    request_json(
+        "POST",
+        f"/admin/accounts/{account_number}/withdrawals",
+        {
+            "amount": amount,
+        },
+        auth=True,
+    )
+
+
+def transfer():
+    from_account = normalize_account_number(
+        input("From account: ")
+    )
+
+    to_account = normalize_account_number(
+        input("To account: ")
+    )
+
+    amount = read_amount()
+
+    request_json(
+        "POST",
+        "/admin/transfers",
+        {
+            "from_account": from_account,
+            "to_account": to_account,
+            "amount": amount,
+        },
+        auth=True,
+    )
+
+
+def account_balance():
+    account_number = input(
+        "Account number: "
+    )
+
+    account_number = path_account(
+        account_number
+    )
+
+    request_json(
+        "GET",
+        f"/admin/accounts/{account_number}/balance",
+        auth=True,
+    )
+
+
+def account_transactions():
+    account_number = input(
+        "Account number: "
+    )
+
+    account_number = path_account(
+        account_number
+    )
+
+    request_json(
+        "GET",
+        f"/admin/accounts/{account_number}/transactions",
+        auth=True,
+    )
+
+
 def print_public_menu():
     print(
         """
@@ -206,7 +476,19 @@ def print_logged_in_menu():
         """
 ========== ADMIN MENU ==========
 1. Ping admin server
-2. Log out
+2. Create branch
+3. List branches
+4. Branch dashboard
+5. List accounts
+6. Create account directly
+7. Update account status
+8. Delete account
+9. Deposit
+10. Withdraw
+11. Transfer
+12. Account balance
+13. Account transactions
+14. Log out
 0. Exit
 """
     )
@@ -251,6 +533,42 @@ def main():
                 ping()
 
             elif choice == "2":
+                create_branch()
+
+            elif choice == "3":
+                list_branches()
+
+            elif choice == "4":
+                branch_dashboard()
+
+            elif choice == "5":
+                list_accounts()
+
+            elif choice == "6":
+                create_account()
+
+            elif choice == "7":
+                update_account_status()
+
+            elif choice == "8":
+                delete_account()
+
+            elif choice == "9":
+                deposit()
+
+            elif choice == "10":
+                withdraw()
+
+            elif choice == "11":
+                transfer()
+
+            elif choice == "12":
+                account_balance()
+
+            elif choice == "13":
+                account_transactions()
+
+            elif choice == "14":
                 logout()
 
             elif choice == "0":
