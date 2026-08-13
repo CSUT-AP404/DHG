@@ -7,18 +7,18 @@
 #include <cstdlib>
 #include <iomanip>
 #include <sstream>
-#include "httplib.h"
-#include "json.hpp"
-#include "services/Adminservice.h"
-#include "services/Bankservice.h"
-#include "models/Feesettings.h"
-#include "models/account.h"
-#include "models/branch.h"
-#include "models/Transaction.h"
-#include "models/user.h"
-#include "storage/storage.h"
-#include "utils/Idgenerator.h"
-#include "utils/Hash.h"
+#include "include/httplib.h"
+#include "include/json.hpp"
+#include "include/services/Adminservice.h"
+#include "include/services/Bankservice.h"
+#include "include/models/Feesettings.h"
+#include "include/models/account.h"
+#include "include/models/branch.h"
+#include "include/models/Transaction.h"
+#include "include/models/user.h"
+#include "include/storage/storage.h"
+#include "include/utils/Idgenerator.h"
+#include "include/utils/Hash.h"
 
 using namespace std;
 using json = nlohmann::json;
