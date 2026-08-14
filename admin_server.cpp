@@ -1,4 +1,4 @@
-
+#include<mutex>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -19,8 +19,11 @@
 #include "include/storage/storage.h"
 #include "include/utils/Idgenerator.h"
 #include "include/utils/Hash.h"
+#include <mutex>
 
 using namespace std;
+
+static std::recursive_mutex g_server_mutex;
 using json = nlohmann::json;
 
 
@@ -154,6 +157,7 @@ int main (){
     BankService  bankSvc;   // BankService loads its own copies internally (Phase 1/2 CLI path)
 
     httplib::Server svr;
+    svr.new_task_queue = []() { return new httplib::ThreadPool(12); };
 
     // Unknown route handler
     svr.set_error_handler([](const httplib::Request&, httplib::Response& res) {
@@ -165,6 +169,7 @@ int main (){
 
     // GET /ping
     svr.Get("/ping", [](const httplib::Request&, httplib::Response& res) {
+    std::lock_guard<std::recursive_mutex> lock(g_server_mutex);
         json data; data["server"] = "admin";
         res.status = 200;
         res.set_content(ok("pong", data), "application/json");
@@ -174,6 +179,7 @@ int main (){
 
     // POST /admin/auth/login
     svr.Post("/admin/auth/login", [](const httplib::Request& req, httplib::Response& res) {
+    std::lock_guard<std::recursive_mutex> lock(g_server_mutex);
         json body;
         if (!parseBody(req, res, body)) return;
         if (!body.contains("username") || !body.contains("password")) {
@@ -200,6 +206,7 @@ int main (){
 
     // DELETE /admin/auth/session
     svr.Delete("/admin/auth/session", [](const httplib::Request& req, httplib::Response& res) {
+    std::lock_guard<std::recursive_mutex> lock(g_server_mutex);
         if (!requireAuth(req, res)) return;
         destroySession(extractToken(req));
         res.status = 200;
@@ -210,6 +217,7 @@ int main (){
 
     // POST /admin/branches
     svr.Post("/admin/branches", [&](const httplib::Request& req, httplib::Response& res) {
+    std::lock_guard<std::recursive_mutex> lock(g_server_mutex);
         if (!requireAuth(req, res)) return;
         json body;
         if (!parseBody(req, res, body)) return;
@@ -237,6 +245,7 @@ int main (){
 
     // GET /admin/branches
     svr.Get("/admin/branches", [&](const httplib::Request& req, httplib::Response& res) {
+    std::lock_guard<std::recursive_mutex> lock(g_server_mutex);
         if (!requireAuth(req, res)) return;
         json arr = json::array();
         for (const auto& b : g_branches) {
@@ -295,6 +304,7 @@ int main (){
 
     // GET /admin/accounts
     svr.Get("/admin/accounts", [&](const httplib::Request& req, httplib::Response& res) {
+    std::lock_guard<std::recursive_mutex> lock(g_server_mutex);
         if (!requireAuth(req, res)) return;
         json arr = json::array();
         for (const auto& a : g_accounts) {
@@ -313,6 +323,7 @@ int main (){
     
     // POST /admin/accounts  (create account directly)
     svr.Post("/admin/accounts", [&](const httplib::Request& req, httplib::Response& res) {
+    std::lock_guard<std::recursive_mutex> lock(g_server_mutex);
         if (!requireAuth(req, res)) return;
         json body;
         if (!parseBody(req, res, body)) return;
@@ -573,6 +584,7 @@ int main (){
 
     // POST /admin/transfers
     svr.Post("/admin/transfers", [&](const httplib::Request& req, httplib::Response& res) {
+    std::lock_guard<std::recursive_mutex> lock(g_server_mutex);
         if (!requireAuth(req, res)) return;
         json body;
         if (!parseBody(req, res, body)) return;
@@ -794,6 +806,7 @@ int main (){
 
     // GET /admin/transfers/paya
     svr.Get("/admin/transfers/paya", [&](const httplib::Request& req, httplib::Response& res) {
+    std::lock_guard<std::recursive_mutex> lock(g_server_mutex);
         if (!requireAuth(req, res)) return;
         json arr = json::array();
         for (const auto& p : g_paya) {
@@ -907,6 +920,7 @@ int main (){
 
     // PUT /admin/fees
     svr.Put("/admin/fees", [&](const httplib::Request& req, httplib::Response& res) {
+    std::lock_guard<std::recursive_mutex> lock(g_server_mutex);
         if (!requireAuth(req, res)) return;
         json body;
         if (!parseBody(req, res, body)) return;
@@ -936,6 +950,7 @@ int main (){
 
     // GET /admin/fees
     svr.Get("/admin/fees", [&](const httplib::Request& req, httplib::Response& res) {
+    std::lock_guard<std::recursive_mutex> lock(g_server_mutex);
         if (!requireAuth(req, res)) return;
         FeeSettings fees = adminSvc.showFees();
         json data;
@@ -948,6 +963,7 @@ int main (){
 
     // GET /admin/rankings
     svr.Get("/admin/rankings", [&](const httplib::Request& req, httplib::Response& res) {
+    std::lock_guard<std::recursive_mutex> lock(g_server_mutex);
         if (!requireAuth(req, res)) return;
 
         if (g_users.empty()) {
@@ -980,6 +996,7 @@ int main (){
 
     // POST /admin/system/reset
     svr.Post("/admin/system/reset", [&](const httplib::Request& req, httplib::Response& res) {
+    std::lock_guard<std::recursive_mutex> lock(g_server_mutex);
         if (!requireAuth(req, res)) return;
         g_users.clear();
         g_accounts.clear();
@@ -1001,6 +1018,7 @@ int main (){
 
     // DELETE /admin/history
     svr.Delete("/admin/history", [&](const httplib::Request& req, httplib::Response& res) {
+    std::lock_guard<std::recursive_mutex> lock(g_server_mutex);
         if (!requireAuth(req, res)) return;
         g_transactions.clear();
         Storage::saveTransactions(g_transactions);
