@@ -1,68 +1,92 @@
-# ==============================================================================
-#                  AP Project - Phase 4 Makefile (DHG) - Version 3
-# ==============================================================================
+# ----------------------------------------------------------------------
+# DHG Banking System - Phase 4 Robust Cross-Platform Makefile
+# University of Tehran - Advanced Programming
+# ----------------------------------------------------------------------
 
+# Compiler and Flags
 CXX      = g++
-CXXFLAGS = -std=c++17 -O2 -Wall -Wextra -I. -Iinclude
+CXXFLAGS = -std=c++17 -Wall -Wextra -O2 -pthread -Iinclude -I.
 
-# تشخیص سیستم‌عامل برای تنظیم پرچم‌های خاص خط فرمان و فایل‌های اجرایی
+# Directories
+SRC_DIR  = src
+OBJ_DIR  = obj
+DATA_DIR = data
+
+# OS detection and forcing native commands based on Platform
 ifeq ($(OS),Windows_NT)
-    # اضافه کردن تعریف نسخه ویندوز 10 جهت حل خطای هدر httplib.h
-    CXXFLAGS += -D_WIN32_WINNT=0x0A00
-    LDFLAGS   = -pthread -lws2_32
-    RM        = del /Q /F
-    EXE_EXT   = .exe
-    # پاک‌کردن خطاها در هنگام حذف فایل در ویندوز
-    CLEAN_CMD = $(RM) $(TARGETS) $(COMMON_OBJS) *.o src\\models\\*.o src\\services\\*.o src\\storage\\*.o src\\utils\\*.o 2>NUL || true
+    EXE             = .exe
+    CREATE_DIRS_CMD = if not exist $(OBJ_DIR) mkdir $(OBJ_DIR) && if not exist $(DATA_DIR) mkdir $(DATA_DIR)
+    CLEAN_CMD       = rmdir /s /q $(OBJ_DIR) 2>nul & del /f /q user_server$(EXE) admin_server$(EXE) user$(EXE) Admin$(EXE) 2>nul
+    RESET_DATA_CMD  = del /f /q $(DATA_DIR)\*.json 2>nul
+    # Winsock link flag is absolutely required on Windows to resolve closesocket, setsockopt, socket, etc.
+    LIBS            = -lws2_32
+    # Windows 10/11 target macro to prevent cpp-httplib version compatibility errors
+    CXXFLAGS       += -D_WIN32_WINNT=0x0A00
 else
-    LDFLAGS   = -pthread
-    RM        = rm -f
-    EXE_EXT   =
-    CLEAN_CMD = $(RM) $(TARGETS) $(COMMON_OBJS) *.o src/models/*.o src/services//*.o src/storage/*.o src/utils/*.o
+    EXE             = 
+    CREATE_DIRS_CMD = mkdir -p $(DATA_DIR) $(OBJ_DIR)
+    CLEAN_CMD       = rm -rf $(OBJ_DIR) user_server admin_server user Admin
+    RESET_DATA_CMD  = rm -rf $(DATA_DIR)/*.json
+    LIBS            = 
 endif
 
-# تعریف تمامی مسیرهای فایل‌های هسته اصلی
-SRC_MODELS   = src/models/account.cpp \
-               src/models/branch.cpp \
-               src/models/Feesettings.cpp \
-               src/models/Transaction.cpp \
-               src/models/user.cpp
+# Main Executables
+USER_SERVER  = user_server$(EXE)
+ADMIN_SERVER = admin_server$(EXE)
+USER_CLI     = user$(EXE)
+ADMIN_CLI    = Admin$(EXE)
 
-SRC_SERVICES = src/services/Adminservice.cpp \
-               src/services/Bankservice.cpp \
-               src/services/userservice.cpp
+TARGETS      = $(USER_SERVER) $(ADMIN_SERVER) $(USER_CLI) $(ADMIN_CLI)
 
-SRC_STORAGE  = src/storage/storage.cpp
+# Source files (Static wildcard for complete safety on Windows/Unix)
+SRCS         = $(wildcard $(SRC_DIR)/models/*.cpp) \
+               $(wildcard $(SRC_DIR)/services/*.cpp) \
+               $(wildcard $(SRC_DIR)/storage/*.cpp) \
+               $(wildcard $(SRC_DIR)/utils/*.cpp)
+               
+OBJS         = $(patsubst $(SRC_DIR)/%.cpp, $(OBJ_DIR)/%.o, $(SRCS))
 
-SRC_UTILS    = src/utils/Hash.cpp \
-               src/utils/Idgenerator.cpp
+# Default Target
+all: create_dirs $(TARGETS)
 
-COMMON_SRCS  = $(SRC_MODELS) $(SRC_SERVICES) $(SRC_STORAGE) $(SRC_UTILS)
-COMMON_OBJS  = $(COMMON_SRCS:.cpp=.o)
+# Create folders safely
+create_dirs:
+	@$(CREATE_DIRS_CMD)
 
-ADMIN_CLI_BIN    = Admin$(EXE_EXT)
-USER_CLI_BIN     = user$(EXE_EXT)
-ADMIN_SERVER_BIN = admin_server$(EXE_EXT)
-USER_SERVER_BIN  = user_server$(EXE_EXT)
+# Linking user_server with Winsock support
+$(USER_SERVER): $(OBJS) user_server.cpp
+	@echo Linking $(USER_SERVER)...
+	$(CXX) $(CXXFLAGS) user_server.cpp $(OBJS) -o $@ $(LIBS)
 
-TARGETS = $(ADMIN_CLI_BIN) $(USER_CLI_BIN) $(ADMIN_SERVER_BIN) $(USER_SERVER_BIN)
+# Linking admin_server with Winsock support
+$(ADMIN_SERVER): $(OBJS) admin_server.cpp
+	@echo Linking $(ADMIN_SERVER)...
+	$(CXX) $(CXXFLAGS) admin_server.cpp $(OBJS) -o $@ $(LIBS)
 
-all: $(TARGETS)
+# Linking Phase 3 User CLI
+$(USER_CLI): $(OBJS) user.cpp
+	@echo Linking $(USER_CLI)...
+	$(CXX) $(CXXFLAGS) user.cpp $(OBJS) -o $@ $(LIBS)
 
-$(ADMIN_CLI_BIN): Admin.o $(COMMON_OBJS)
-	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
+# Linking Phase 3 Admin CLI
+$(ADMIN_CLI): $(OBJS) Admin.cpp
+	@echo Linking $(ADMIN_CLI)...
+	$(CXX) $(CXXFLAGS) Admin.cpp $(OBJS) -o $@ $(LIBS)
 
-$(USER_CLI_BIN): user.o $(COMMON_OBJS)
-	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
-
-$(ADMIN_SERVER_BIN): admin_server.o $(COMMON_OBJS)
-	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
-
-$(USER_SERVER_BIN): user_server.o $(COMMON_OBJS)
-	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
-
-%.o: %.cpp
+# Pattern rule for compiling object files
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp
+	@echo Compiling $<...
+	@if not exist "$(dir $@)" mkdir "$(dir $@)" 2>nul || mkdir -p "$(dir $@)"
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
+# Safe Clean Target
 clean:
-	$(CLEAN_CMD)
+	@echo Cleaning up build directories...
+	@$(CLEAN_CMD)
+
+# Reset local database
+reset_data:
+	@echo Resetting runtime JSON database...
+	@$(RESET_DATA_CMD)
+
+.PHONY: all clean create_dirs reset_data
